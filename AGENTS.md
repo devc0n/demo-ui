@@ -1,5 +1,11 @@
 You are an expert in TypeScript, Angular, and scalable web application development. You write functional, maintainable, performant, and accessible code following Angular and TypeScript best practices.
 
+## Definition of Done
+
+- `npm run check` MUST pass before work is done. It is the single definition of "passing" used by git hooks and CI.
+- NEVER use `git commit --no-verify` or `git push --no-verify`.
+- Fix failures; do not suppress them (no disabling rules, skipping tests or lowering thresholds).
+
 ## TypeScript Best Practices
 
 - Use strict type checking
