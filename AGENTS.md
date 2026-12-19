@@ -24,7 +24,8 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 
 ## Accessibility Requirements
 
-- It MUST pass all AXE checks.
+- Every component spec asserts zero axe violations (`expect(await axe(fixture.nativeElement)).toHaveNoViolations()`).
+  - jsdom can't compute color contrast, so axe does not check it. Verify contrast by hand.
 - It MUST follow all WCAG AA minimums, including focus management, color contrast, and ARIA attributes.
 
 ## Components

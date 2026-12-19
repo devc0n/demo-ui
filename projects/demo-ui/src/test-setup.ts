@@ -1,4 +1,13 @@
 import '@angular/compiler';
 import { setupTestBed } from '@analogjs/vitest-angular/setup-testbed';
+import type { AxeMatchers } from 'vitest-axe';
+import * as axeMatchers from 'vitest-axe/matchers';
 
 setupTestBed();
+expect.extend(axeMatchers);
+
+// vitest-axe 0.1.0 only augments the legacy `Vi` namespace, so register the types on vitest's own.
+declare module 'vitest' {
+  interface Assertion extends AxeMatchers {}
+  interface AsymmetricMatchersContaining extends AxeMatchers {}
+}
