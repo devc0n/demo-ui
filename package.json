@@ -6,10 +6,10 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test",
+    "test": "vitest run",
     "format:check": "prettier --check .",
     "typecheck": "ngc -p projects/demo-ui/tsconfig.lib.json --noEmit && ngc -p projects/demo-ui/tsconfig.spec.json --noEmit",
-    "check": "npm run format:check && npm run typecheck",
+    "check": "npm run format:check && npm run typecheck && npm test",
     "prepare": "husky"
   },
   "lint-staged": {
@@ -28,6 +28,8 @@
     "tslib": "^2.3.0"
   },
   "devDependencies": {
+    "@analogjs/vite-plugin-angular": "^3.2.0",
+    "@analogjs/vitest-angular": "^3.2.0",
     "@angular/build": "^22.3.2",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
