@@ -1,0 +1,12 @@
+/*
+ * Styles entry — the single stylesheet a consumer imports to get the whole
+ * Design token system in one import (glossary: Styles entry):
+ *
+ *   import 'demo-ui/styles';
+ *
+ * The three tiers load in order: Reference (raw values) → Semantic (roles,
+ * one set per Theme) → Component (per-component overrides).
+ */
+@import './tokens/reference.css';
+@import './tokens/semantic.css';
+@import './tokens/component.css';

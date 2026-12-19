@@ -7,6 +7,7 @@
   },
   "sideEffects": false,
   "exports": {
-    ".": "./src/public-api.ts"
+    ".": "./src/public-api.ts",
+    "./styles": "./src/styles/index.css"
   }
 }

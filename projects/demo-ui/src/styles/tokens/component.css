@@ -1,0 +1,15 @@
+/*
+ * Component tier — per-component Design tokens.
+ *
+ * Convention (glossary: Component tier): one token per component property,
+ * named --lib-<component>-<property>, defaulting to a Semantic tier value so
+ * a single component can be retuned without affecting the rest of the
+ * library, e.g.:
+ *
+ *   --lib-button-radius: var(--radius-md);
+ *   --lib-button-height: var(--space-8);
+ *   --lib-icon-size: var(--font-size-base);
+ *
+ * No components exist yet — the Button, Link, Icon and Accordion land in the
+ * follow-up tickets — so this file deliberately defines no tokens yet.
+ */
