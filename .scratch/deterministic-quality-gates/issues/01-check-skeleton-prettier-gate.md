@@ -4,14 +4,14 @@
 
 **Blocked by:** None — can start immediately
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `npm run check` exists and exits non-zero when any of its gates fails
-- [ ] The Prettier config uses the existing devDependency; a separate format-check script exists and is part of `check`
-- [ ] husky installs through the npm `prepare` lifecycle; a fresh clone + `npm install` has working hooks
-- [ ] Pre-commit runs lint-staged, which formats staged files with Prettier
-- [ ] Pre-push runs `npm run check`
-- [ ] The CI workflow (push + pull_request) runs `npm ci` then `npm run check`, and nothing else
-- [ ] AGENTS.md contains the definition-of-done section
-- [ ] Canary: a deliberately misformatted file makes `npm run check` fail and names the file; reverted afterwards
-- [ ] `npm run check` passes on the clean repo
+- [x] `npm run check` exists and exits non-zero when any of its gates fails
+- [x] The Prettier config uses the existing devDependency; a separate format-check script exists and is part of `check`
+- [x] husky installs through the npm `prepare` lifecycle; a fresh clone + `npm install` has working hooks
+- [x] Pre-commit runs lint-staged, which formats staged files with Prettier
+- [x] Pre-push runs `npm run check`
+- [x] The CI workflow (push + pull_request) runs `npm ci` then `npm run check`, and nothing else
+- [x] AGENTS.md contains the definition-of-done section
+- [x] Canary: a deliberately misformatted file makes `npm run check` fail and names the file; reverted afterwards
+- [x] `npm run check` passes on the clean repo
