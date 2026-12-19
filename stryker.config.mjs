@@ -12,5 +12,5 @@ export default {
   reporters: ['clear-text', 'progress'],
   incremental: true,
   // GitHub Actions sets CI=true: ignore the incremental file there and re-test everything.
-  force: Boolean(process.env.CI),
+  force: process.env.CI === 'true',
 };

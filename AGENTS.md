@@ -4,7 +4,7 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 
 - `npm run check` MUST pass before work is done. It is the single definition of "passing" used by git hooks and CI.
 - NEVER use `git commit --no-verify` or `git push --no-verify`.
-- Fix failures; do not suppress them (no disabling rules, skipping tests or lowering thresholds).
+- Fix failures; do not suppress them (no disabling rules, skipping tests or lowering thresholds). The only exception: an inline `eslint-disable` where no fix exists, and it MUST carry a `-- reason` (enforced by `@eslint-community/eslint-comments/require-description`), as in `projects/demo-ui/src/test-setup.ts`.
 
 ## TypeScript Best Practices
 
@@ -13,11 +13,11 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 ## Angular Best Practices
 
 - Use signals for state management
-- Implement lazy loading for feature routes
+- Implement lazy loading for feature routes (`@angular/router` was removed as unused; install it when first needed)
 
 ## Accessibility Requirements
 
-- Every component spec asserts zero axe violations (`expect(await axe(fixture.nativeElement)).toHaveNoViolations()`).
+- Every component spec asserts zero axe violations (`expect(await axe(fixture.nativeElement as HTMLElement)).toHaveNoViolations()`; the cast is needed to pass lint).
   - jsdom can't compute color contrast, so axe does not check it. Verify contrast by hand.
 - It MUST follow all WCAG AA minimums, including focus management, color contrast, and ARIA attributes.
 
@@ -30,6 +30,7 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 - Prefer inline templates for small components
 - Prefer Signal Forms (`@angular/forms/signals`) for new forms. They are stable in Angular v22+ and provide signal-based state, type-safe field access, and schema-based validation
 - When not using Signal Forms, prefer Reactive forms instead of Template-driven ones
+- `@angular/forms` was removed as unused; install it when the first form is needed
 - When using external templates/styles, use paths relative to the component TS file.
 
 ## State Management

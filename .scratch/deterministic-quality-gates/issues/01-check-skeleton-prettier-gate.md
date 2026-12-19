@@ -10,7 +10,7 @@
 - [x] The Prettier config uses the existing devDependency; a separate format-check script exists and is part of `check`
 - [x] husky installs through the npm `prepare` lifecycle; a fresh clone + `npm install` has working hooks
 - [x] Pre-commit runs lint-staged, which formats staged files with Prettier
-- [x] Pre-push runs `npm run check`
+- [x] Pre-push runs `npm test && npm run knip && npm run mutate` (spec Implementation Decisions wins over the original "full `check`" wording; CI still runs full `check`)
 - [x] The CI workflow (push + pull_request) runs `npm ci` then `npm run check`, and nothing else
 - [x] AGENTS.md contains the definition-of-done section
 - [x] Canary: a deliberately misformatted file makes `npm run check` fail and names the file; reverted afterwards
