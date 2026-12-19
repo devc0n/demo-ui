@@ -4,13 +4,13 @@
 
 **Blocked by:** None — can start immediately
 
-**Status:** open
+**Status:** done
 
-- [ ] Three token files exist in Reference → Semantic → Component order; Reference values carry no meaning, Semantic values exist for light and dark
-- [ ] The Styles entry export subpath yields the whole system; tiers load in order
-- [ ] Setting the theme attribute on an ancestor switches every Semantic value; light applies with no attribute
-- [ ] `npm run storybook` starts Storybook 11 with the a11y and themes addons configured
-- [ ] A tokens story renders sample markup in both Themes via the themes switcher
-- [ ] Story files are excluded from mutation testing and registered with knip; both gates pass
-- [ ] Foreground/background and primary surface token pairings hand-checked against WCAG AA contrast
-- [ ] `npm run check` passes green
+- [x] Three token files exist in Reference → Semantic → Component order; Reference values carry no meaning, Semantic values exist for light and dark
+- [x] The Styles entry export subpath yields the whole system; tiers load in order
+- [x] Setting the theme attribute on an ancestor switches every Semantic value; light applies with no attribute
+- [x] `npm run storybook` starts Storybook 11 with the a11y and themes addons configured
+- [x] A tokens story renders sample markup in both Themes via the themes switcher
+- [x] Story files are excluded from mutation testing and registered with knip; both gates pass
+- [x] Foreground/background and primary surface token pairings hand-checked against WCAG AA contrast
+- [x] `npm run check` passes green
