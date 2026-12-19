@@ -1,0 +1,14 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  // Everything exported from the public API is the library's intended surface.
+  "entry": ["projects/demo-ui/src/public-api.ts"],
+  // .claude/, .stryker-tmp/ and reports/ stay out: outside `project` and gitignored.
+  "project": ["projects/**/*.ts"],
+  "angular": true,
+  "vitest": true,
+  "eslint": true,
+  "ignoreDependencies": [
+    // Pinned directly so vitest-axe (which only asks for ^4.4.2) runs a current axe ruleset.
+    "axe-core",
+  ],
+}
