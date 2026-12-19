@@ -9,11 +9,9 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 ## TypeScript Best Practices
 
 - Prefer type inference when the type is obvious
-- Avoid the `any` type; use `unknown` when type is uncertain
 
 ## Angular Best Practices
 
-- Always use standalone components over NgModules
 - Must NOT set `standalone: true` inside Angular decorators. It's the default in Angular v20+.
 - Do NOT set `changeDetection: ChangeDetectionStrategy.OnPush` explicitly. `OnPush` is the default in Angular v22+.
 - Use signals for state management
@@ -60,4 +58,3 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 
 - Design services around a single responsibility
 - Prefer the `@Service` decorator over `@Injectable({providedIn: 'root'})` for new singleton services (Angular v22+)
-- Use the `inject()` function instead of constructor injection
