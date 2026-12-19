@@ -4,9 +4,9 @@
 
 **Blocked by:** 05 — Single Vitest config (Analog), drop `ng test`
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] axe-core plus a Vitest matcher are installed and registered in the test setup
-- [ ] The `DemoUi` spec asserts no axe violations on the rendered fixture
-- [ ] AGENTS.md: the AXE line is replaced with "every component spec asserts zero axe violations", plus a note that contrast is not checked automatically
-- [ ] Canary: a rendered button with no accessible name fails, naming the rule and element; reverted
+- [x] axe-core plus a Vitest matcher are installed and registered in the test setup
+- [x] The `DemoUi` spec asserts no axe violations on the rendered fixture
+- [x] AGENTS.md: the AXE line is replaced with "every component spec asserts zero axe violations", plus a note that contrast is not checked automatically
+- [x] Canary: a rendered button with no accessible name fails, naming the rule and element; reverted
