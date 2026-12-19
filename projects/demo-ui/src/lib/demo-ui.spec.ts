@@ -20,6 +20,6 @@ describe('DemoUi', () => {
   });
 
   it('renders the default name', () => {
-    expect(fixture.nativeElement.textContent.trim()).toBe('demo-ui works!');
+    expect((fixture.nativeElement as HTMLElement).textContent.trim()).toBe('demo-ui works!');
   });
 });
