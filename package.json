@@ -53,6 +53,7 @@
     "knip": "^6.56.2",
     "lint-staged": "^17.7.0",
     "prettier": "^3.8.1",
+    "storybook": "^11.0.7",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.76.0",
     "vitest": "^5.0.0",

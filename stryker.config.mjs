@@ -5,6 +5,9 @@ export default {
   mutate: [
     'projects/demo-ui/src/**/*.ts',
     '!projects/demo-ui/src/**/*.spec.ts',
+    // Stories are showcased by Storybook, not executed by vitest: mutations in
+    // them could never be killed.
+    '!projects/demo-ui/src/**/*.stories.ts',
     '!projects/demo-ui/src/public-api.ts',
     '!projects/demo-ui/src/test-setup.ts',
   ],
