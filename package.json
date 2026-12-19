@@ -12,6 +12,7 @@
     "typecheck": "ngc -p projects/demo-ui/tsconfig.lib.json --noEmit && ngc -p projects/demo-ui/tsconfig.spec.json --noEmit",
     "knip": "knip",
     "mutate": "stryker run",
+    "storybook": "storybook dev -p 6006",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run knip && npm run mutate",
     "prepare": "husky"
   },
@@ -39,6 +40,9 @@
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
+    "@storybook/addon-a11y": "^11.0.7",
+    "@storybook/addon-themes": "^11.0.7",
+    "@storybook/angular-vite": "^11.0.7",
     "@stryker-mutator/core": "^10.2.0",
     "@stryker-mutator/vitest-runner": "^10.2.0",
     "angular-eslint": "^22.8.0",
