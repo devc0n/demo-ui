@@ -46,7 +46,7 @@ Once the project is built, you can publish your library by following these steps
 To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
 
 ```bash
-ng test
+npm test
 ```
 
 ## Running end-to-end tests

@@ -1,9 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { axe } from 'vitest-axe';
 import { DemoUi } from './demo-ui';
 
 describe('DemoUi', () => {
-  let component: DemoUi;
   let fixture: ComponentFixture<DemoUi>;
+  let host: HTMLElement;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -11,11 +12,25 @@ describe('DemoUi', () => {
     }).compileComponents();
 
     fixture = TestBed.createComponent(DemoUi);
-    component = fixture.componentInstance;
+    host = fixture.nativeElement as HTMLElement;
     await fixture.whenStable();
   });
 
   it('should create', () => {
-    expect(component).toBeTruthy();
+    expect(fixture.componentInstance).toBeTruthy();
+  });
+
+  it('renders the default name', () => {
+    expect(host.textContent.trim()).toBe('demo-ui works!');
+  });
+
+  it('renders the name input', async () => {
+    fixture.componentRef.setInput('name', 'Ada');
+    await fixture.whenStable();
+    expect(host.textContent.trim()).toBe('Ada works!');
+  });
+
+  it('has no axe violations', async () => {
+    expect(await axe(host)).toHaveNoViolations();
   });
 });

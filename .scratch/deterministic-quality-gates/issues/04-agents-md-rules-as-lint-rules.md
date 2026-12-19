@@ -4,10 +4,10 @@
 
 **Blocked by:** 03 — ESLint base presets, zero warnings
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Prefer angular-eslint built-ins where they exist: control flow over structural directives, `NgOptimizedImage`, `inject()` over constructor injection, signal inputs/outputs
-- [ ] Custom restricted-syntax/imports rules, each with a message pointing to the replacement: `standalone: true`, explicit OnPush change detection, `@HostBinding`/`@HostListener`, `@Input`/`@Output` decorators, `ngClass`/`ngStyle`, `CommonModule` import, signal `mutate`
-- [ ] Existing code passes
-- [ ] Canary per rule (at least `standalone: true`, `ngClass`, `@HostListener`): each fails with its custom message; reverted
-- [ ] AGENTS.md: every rule now enforced is removed; the rules needing judgement are kept
+- [x] Prefer angular-eslint built-ins where they exist: control flow over structural directives, `NgOptimizedImage`, `inject()` over constructor injection, signal inputs/outputs
+- [x] Custom restricted-syntax/imports rules, each with a message pointing to the replacement: `standalone: true`, explicit OnPush change detection, `@HostBinding`/`@HostListener`, `@Input`/`@Output` decorators (covered by built-ins `prefer-signals`/`prefer-output-emitter-ref`, which the spec allows), `ngClass`/`ngStyle`, `CommonModule` import, signal `mutate`
+- [x] Existing code passes
+- [x] Canary per rule (at least `standalone: true`, `ngClass`, `@HostListener`): each fails with its custom message; reverted
+- [x] AGENTS.md: every rule now enforced is removed; the rules needing judgement are kept
