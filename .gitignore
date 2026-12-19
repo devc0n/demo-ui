@@ -46,3 +46,6 @@ Thumbs.db
 # Stryker
 /.stryker-tmp
 /reports
+
+# Agent worktrees and local Claude state
+.claude/

@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { axe } from 'vitest-axe';
 import { DemoUi } from './demo-ui';
 
 describe('DemoUi', () => {
@@ -21,5 +22,9 @@ describe('DemoUi', () => {
 
   it('renders the default name', () => {
     expect((fixture.nativeElement as HTMLElement).textContent.trim()).toBe('demo-ui works!');
+  });
+
+  it('has no axe violations', async () => {
+    expect(await axe(fixture.nativeElement as HTMLElement)).toHaveNoViolations();
   });
 });

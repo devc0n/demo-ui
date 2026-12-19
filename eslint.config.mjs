@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint';
 
 // No stylistic presets: formatting belongs to Prettier.
 export default defineConfig(
-  { ignores: ['dist/', '.angular/', 'coverage/', 'reports/', '.stryker-tmp/'] },
+  { ignores: ['dist/', '.angular/', 'coverage/', 'reports/', '.stryker-tmp/', '.claude/'] },
   {
     files: ['**/*.ts'],
     extends: [
