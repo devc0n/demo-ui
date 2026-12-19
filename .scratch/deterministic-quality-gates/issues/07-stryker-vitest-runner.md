@@ -4,12 +4,12 @@
 
 **Blocked by:** 05 — Single Vitest config (Analog), drop `ng test`
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Stryker with the native Vitest runner and `perTest` coverage analysis, reusing the single Vitest config
-- [ ] Mutates library source only (not specs, not the public-API barrel)
-- [ ] `break` threshold 80; clear-text reporter shows surviving mutants
-- [ ] Incremental mode locally, with the incremental state file gitignored; CI forces a full run
-- [ ] Mutation testing is part of `npm run check` (so it runs in pre-push and CI)
-- [ ] The `DemoUi` spec gets a real behavioural assertion so the baseline is at or above 80
-- [ ] Canary: a branch with a test that runs it without asserting leaves a mutant alive and fails the threshold; reverted
+- [x] Stryker with the native Vitest runner and `perTest` coverage analysis, reusing the single Vitest config
+- [x] Mutates library source only (not specs, not the public-API barrel)
+- [x] `break` threshold 80; clear-text reporter shows surviving mutants
+- [x] Incremental mode locally, with the incremental state file gitignored; CI forces a full run
+- [x] Mutation testing is part of `npm run check` (so it runs in pre-push and CI)
+- [x] The `DemoUi` spec gets a real behavioural assertion so the baseline is at or above 80
+- [x] Canary: a branch with a test that runs it without asserting leaves a mutant alive and fails the threshold; reverted

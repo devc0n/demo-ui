@@ -18,4 +18,8 @@ describe('DemoUi', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('renders the default name', () => {
+    expect(fixture.nativeElement.textContent.trim()).toBe('demo-ui works!');
+  });
 });

@@ -9,7 +9,8 @@
     "test": "vitest run",
     "format:check": "prettier --check .",
     "typecheck": "ngc -p projects/demo-ui/tsconfig.lib.json --noEmit && ngc -p projects/demo-ui/tsconfig.spec.json --noEmit",
-    "check": "npm run format:check && npm run typecheck && npm test",
+    "mutate": "stryker run",
+    "check": "npm run format:check && npm run typecheck && npm test && npm run mutate",
     "prepare": "husky"
   },
   "lint-staged": {
@@ -33,6 +34,8 @@
     "@angular/build": "^22.3.2",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
+    "@stryker-mutator/core": "^10.2.0",
+    "@stryker-mutator/vitest-runner": "^10.2.0",
     "husky": "^9.1.7",
     "jsdom": "^31.0.0",
     "lint-staged": "^17.7.0",
