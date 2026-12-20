@@ -1,4 +1,4 @@
-import { Component, inject, input, model } from '@angular/core';
+import { Component, effect, inject, input, model } from '@angular/core';
 import { CDK_ACCORDION, CdkAccordionItem } from '@angular/cdk/accordion';
 import { _IdGenerator } from '@angular/cdk/a11y';
 import { Icon } from '../../atoms/icon/icon';
@@ -33,6 +33,7 @@ import { Icon } from '../../atoms/icon/icon';
       [id]="headerId"
       [attr.aria-controls]="id"
       [attr.aria-expanded]="expanded"
+      [disabled]="disabled"
       (click)="toggle()"
     >
       <lib-icon [name]="expanded ? 'chevron-up' : 'chevron-down'" />
@@ -66,4 +67,18 @@ export class AccordionItem extends CdkAccordionItem {
    * (aria-labelledby), mirroring Material's header/panel wiring.
    */
   readonly headerId = inject(_IdGenerator).getId('lib-accordion-header-');
+
+  constructor() {
+    super();
+
+    // Consumer → CDK: every isOpen change writes the inherited `expanded`
+    // setter. Its same-value guard makes the round-trip below loop-free.
+    effect(() => {
+      this.expanded = this.isOpen();
+    });
+
+    // CDK → consumer: header clicks, openAll()/closeAll() and single-open
+    // coordination all surface as expandedChange, which feeds the model().
+    this.expandedChange.subscribe((expanded) => { this.isOpen.set(expanded); });
+  }
 }

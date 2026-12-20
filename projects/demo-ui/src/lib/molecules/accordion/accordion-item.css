@@ -30,11 +30,24 @@
   --lib-icon-size: var(--lib-accordion-icon-size);
 }
 
-/* Panel: the grid-template-rows collapse/expand mechanic. The transition and
- * its reduced-motion guard arrive with the animation slice. */
+/* Focus and disabled follow the Button Atom's patterns: the 2px ring from
+ * the Semantic --ring role, and the muted pair for the disabled state. */
+.lib-accordion-header:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.lib-accordion-header:disabled {
+  color: var(--muted-foreground);
+}
+
+/* Panel: the grid-template-rows collapse/expand mechanic — 0fr clips the
+ * body to zero height, 1fr reveals it, and the transition interpolates
+ * between them (the shadcn accordion motion). */
 .lib-accordion-panel {
   display: grid;
   grid-template-rows: 0fr;
+  transition: grid-template-rows var(--duration-200);
 }
 
 .lib-accordion-panel--open {
@@ -43,4 +56,12 @@
 
 .lib-accordion-panel-body {
   overflow: hidden;
+}
+
+/* Reduced motion: the collapse/expand still happens, instantly — the
+ * animation is the only thing the preference skips. */
+@media (prefers-reduced-motion: reduce) {
+  .lib-accordion-panel {
+    transition: none;
+  }
 }
