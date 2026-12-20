@@ -4,14 +4,14 @@
 
 **Blocked by:** 02 — Icon atom (chevron icons, plus the tokens and Storybook it rides on)
 
-**Status:** open
+**Status:** done
 
-- [ ] `@angular/cdk` ^22.3.0 added as peer and dev dependency; nothing else added
-- [ ] Container is single-open by default; `multi` allows several panels open
-- [ ] The item's open state is two-way bindable and stays in sync in both directions
-- [ ] Disabled blocks toggling and is reflected in the render
-- [ ] `aria-expanded` and `aria-controls` are wired on every header button
-- [ ] Animation is skipped when the user requests reduced motion
-- [ ] Spec asserts zero axe violations; single/multi coordination mutants are killed
-- [ ] Story covers single-open, multi-open and disabled states
-- [ ] `npm run check` passes green
+- [x] `@angular/cdk` ^22.3.0 added as peer and dev dependency; nothing else added
+- [x] Container is single-open by default; `multi` allows several panels open
+- [x] The item's open state is two-way bindable and stays in sync in both directions
+- [x] Disabled blocks toggling and is reflected in the render
+- [x] `aria-expanded` and `aria-controls` are wired on every header button
+- [x] Animation is skipped when the user requests reduced motion
+- [x] Spec asserts zero axe violations; single/multi coordination mutants are killed
+- [x] Story covers single-open, multi-open and disabled states
+- [x] `npm run check` passes green
