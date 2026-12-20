@@ -12,6 +12,9 @@ import { Icon } from '../../atoms/icon/icon';
  * unique-selection dispatcher, and the `disabled` gate on toggle()/open()/
  * close(). This component renders that state: a header button carrying the
  * chevron icon and the title, and a `region` panel for the projected content.
+ * Collapsed content is removed from the tab order and the accessibility tree
+ * with the `inert` attribute on the panel body — clipping it visually is not
+ * enough for WCAG focus management when panels project arbitrary markup.
  * The ARIA contract mirrors Material: the header exposes aria-expanded and
  * points aria-controls at the panel; the panel is a labelled region whose
  * aria-labelledby points back at the header.
@@ -46,7 +49,7 @@ import { Icon } from '../../atoms/icon/icon';
       [attr.aria-labelledby]="headerId"
       [class.lib-accordion-panel--open]="expanded"
     >
-      <div class="lib-accordion-panel-body">
+      <div class="lib-accordion-panel-body" [attr.inert]="expanded ? null : ''">
         <ng-content />
       </div>
     </div>

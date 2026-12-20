@@ -85,6 +85,14 @@ describe('Accordion molecule', () => {
     return panel;
   }
 
+  function panelBodyAt(index: number): HTMLElement {
+    const body = panelAt(index).querySelector<HTMLElement>('.lib-accordion-panel-body');
+    if (body === null) {
+      throw new Error(`Expected item ${String(index)} to render a panel body`);
+    }
+    return body;
+  }
+
   /**
    * The chevron geometry the Icon atom publishes, copied here as this spec's
    * independent source of truth: closed shows chevron-down, open shows
@@ -177,6 +185,26 @@ describe('Accordion molecule', () => {
       expect(new Set(headerIds).size).toBe(3);
       expect(itemIds).not.toContain('');
       expect(headerIds).not.toContain('');
+    });
+  });
+
+  describe('collapsed panel content', () => {
+    // Panels carry arbitrary markup (spec US 27), so a projected link or
+    // button must not stay focusable while its panel is collapsed — WCAG
+    // focus management. overflow: hidden alone hides the content visually
+    // but leaves it in the tab order and the accessibility tree; the panel
+    // body carries the inert attribute exactly while closed, which removes
+    // it from both.
+    it('is inert while the panel is collapsed and released when it opens', async () => {
+      expect(panelBodyAt(0).hasAttribute('inert')).toBe(true);
+
+      headerAt(0).click();
+      await fixture.whenStable();
+      expect(panelBodyAt(0).hasAttribute('inert')).toBe(false);
+
+      headerAt(0).click();
+      await fixture.whenStable();
+      expect(panelBodyAt(0).hasAttribute('inert')).toBe(true);
     });
   });
 

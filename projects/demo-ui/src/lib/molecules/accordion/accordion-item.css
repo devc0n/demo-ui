@@ -54,6 +54,9 @@
   grid-template-rows: 1fr;
 }
 
+/* The body's overflow clips the content visually; keeping it out of the tab
+ * order and the accessibility tree is the inert attribute's job, toggled in
+ * the template with the open state (see accordion-item.ts). */
 .lib-accordion-panel-body {
   overflow: hidden;
 }
