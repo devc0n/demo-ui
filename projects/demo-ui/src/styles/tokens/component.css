@@ -10,6 +10,9 @@
  *   --lib-button-height: var(--space-8);
  *   --lib-icon-size: var(--font-size-base);
  *
- * No components exist yet — the Button, Link, Icon and Accordion land in the
- * follow-up tickets — so this file deliberately defines no tokens yet.
  */
+
+/* Icon Atom (ticket 02): stroke icons take their size from the base font size. */
+:root {
+  --lib-icon-size: var(--font-size-base);
+}
