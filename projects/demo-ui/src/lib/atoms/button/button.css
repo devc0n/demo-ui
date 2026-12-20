@@ -84,7 +84,7 @@
  * Theme-independent, so darkening the surface keeps AA contrast in both
  * Themes — no theme-specific rule needed. */
 .lib-button-destructive:hover {
-  filter: brightness(0.9);
+  filter: brightness(var(--lib-button-destructive-hover-brightness));
 }
 
 /* Focus: the 2px ring / 2px offset pattern from the Semantic --ring role. */

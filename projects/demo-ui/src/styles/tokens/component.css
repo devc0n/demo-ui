@@ -42,6 +42,14 @@
   --lib-link-padding-inline: var(--space-4);
   --lib-link-font-size: var(--font-size-sm);
 
+  /* Button/Link atoms: shadcn dims the destructive surface on hover with a
+   * brightness factor. No Semantic tier role maps to a filter factor, so
+   * the raw value lives here — the Component tier's per-component knob —
+   * duplicated per atom the way --lib-button-radius and --lib-link-radius
+   * duplicate the same radius. */
+  --lib-button-destructive-hover-brightness: 0.9;
+  --lib-link-destructive-hover-brightness: 0.9;
+
   /* Accordion Molecule (ticket 05): header metrics. --lib-accordion-icon-size
    * is re-pointed at the Icon atom's --lib-icon-size on the header, so the
    * chevron can be retuned here without touching the atom's default. */

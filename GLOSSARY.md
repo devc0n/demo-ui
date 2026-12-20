@@ -7,7 +7,7 @@ The component library context: an Angular component library whose styling is exp
 ### Design tokens
 
 **Design token**:
-A named value that is the single source of truth for one visual property. Component styling is expressed only in terms of tokens, never literal values.
+A named value that is the single source of truth for one visual property. Component styling is expressed only in terms of tokens, never literal values — the one exception is structural hairline geometry, codified in ADR 0001.
 _Avoid_: variable, magic number, hard-coded style
 
 **Reference tier**:
