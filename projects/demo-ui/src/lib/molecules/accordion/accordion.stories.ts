@@ -50,8 +50,8 @@ const faqItems = (): string =>
       'Add the package to your application and import the styles entry — the components arrive as standalone Angular components.',
     ),
     item(
-      'Does it work in dark mode?',
-      'Yes. The Semantic tier carries light and dark value sets, switched by the theme attribute on an ancestor.',
+      'Does it work in both Themes?',
+      'Yes. Light and dark are two Themes — each resolves every Semantic tier name to a complete value set — and data-theme="dark" on an ancestor switches between them.',
     ),
   ].join('\n');
 

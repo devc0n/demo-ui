@@ -23,7 +23,7 @@ The topmost **Design token** tier: per-component names that default to **Semanti
 _Avoid_: override tier, utility tier
 
 **Theme**:
-One complete set of **Semantic tier** values for a single visual mode. This library ships light and dark.
+A visual mode with its own complete, resolved value set for every **Semantic tier** name. This library ships light and dark.
 _Avoid_: skin, mode
 
 **Styles entry**:
