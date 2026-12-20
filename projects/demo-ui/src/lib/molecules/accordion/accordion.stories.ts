@@ -1,6 +1,7 @@
 import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular-vite';
 import { Accordion } from './accordion';
 import { AccordionItem } from './accordion-item';
+import { darkPanelStyle, headingStyle } from '../../story-shared';
 
 const meta: Meta<Accordion> = {
   title: 'Molecules/Accordion',
@@ -30,8 +31,6 @@ type Story = StoryObj<Accordion>;
 
 const wrapperStyle =
   'display: flex; flex-direction: column; gap: var(--space-4); font-family: system-ui, sans-serif';
-const labelStyle =
-  'margin: 0 0 var(--space-3); font-size: var(--font-size-sm); color: var(--muted-foreground)';
 
 /** One item: the header button plus the content projected into the panel. */
 const item = (title: string, body: string, disabled = false): string =>
@@ -106,17 +105,14 @@ export const Themes: Story = {
     template: `
       <div style="display: flex; flex-direction: column; gap: var(--space-5); color: var(--foreground)">
         <section>
-          <h3 style="${labelStyle}">Light theme (default)</h3>
+          <h3 style="${headingStyle}">Light theme (default)</h3>
           <lib-accordion>
             ${item('What is demo-ui?', 'A token-driven component library: every visual decision resolves through design tokens.')}
             ${item('How do I install it?', 'Add the package and import the styles entry; components arrive standalone.')}
           </lib-accordion>
         </section>
-        <section
-          data-theme="dark"
-          style="background: var(--background); color: var(--foreground); padding: var(--space-5); border-radius: var(--radius-lg)"
-        >
-          <h3 style="${labelStyle}">Dark theme</h3>
+        <section data-theme="dark" style="${darkPanelStyle}">
+          <h3 style="${headingStyle}">Dark theme</h3>
           <lib-accordion>
             ${item('What is demo-ui?', 'A token-driven component library: every visual decision resolves through design tokens.')}
             ${item('How do I install it?', 'Add the package and import the styles entry; components arrive standalone.')}

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { Button } from './button';
 import type { ButtonSize, ButtonVariant } from './button';
+import { VARIANTS } from '../../story-shared';
 
 const meta: Meta<Button> = {
   title: 'Atoms/Button',
@@ -23,13 +24,6 @@ const meta: Meta<Button> = {
 export default meta;
 type Story = StoryObj<Button>;
 
-const variants: readonly ButtonVariant[] = [
-  'default',
-  'secondary',
-  'outline',
-  'ghost',
-  'destructive',
-];
 const sizes: readonly ButtonSize[] = ['sm', 'md', 'lg'];
 
 /**
@@ -54,9 +48,8 @@ export const Combinations: Story = {
       <div
         style="display: flex; flex-direction: column; gap: var(--space-6); font-family: system-ui, sans-serif"
       >
-        ${variants
-          .map(
-            (variant) => `
+        ${VARIANTS.map(
+          (variant) => `
         <section style="display: flex; flex-direction: column; gap: var(--space-3)">
           <h2
             style="margin: 0; font-size: var(--font-size-sm); color: var(--muted-foreground)"
@@ -69,8 +62,7 @@ export const Combinations: Story = {
             ${buttonsFor(variant)}
           </div>
         </section>`,
-          )
-          .join('')}
+        ).join('')}
       </div>
     `,
   }),

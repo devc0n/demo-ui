@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { Link, type LinkVariant } from './link';
+import { Link } from './link';
+import { VARIANTS, darkPanelStyle, headingStyle } from '../../story-shared';
 
 const meta: Meta<Link> = {
   title: 'Atoms/Link',
@@ -26,17 +27,7 @@ const meta: Meta<Link> = {
 export default meta;
 type Story = StoryObj<Link>;
 
-const variants: readonly LinkVariant[] = [
-  'default',
-  'secondary',
-  'outline',
-  'ghost',
-  'destructive',
-];
-
 const panelStyle = 'display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4)';
-const headingStyle =
-  'margin: 0 0 var(--space-3); font-size: var(--font-size-sm); color: var(--muted-foreground)';
 const noteStyle = 'margin: 0; font-size: var(--font-size-sm); color: var(--muted-foreground)';
 
 /** All five variants — the same surface pairs as Button, on anchors. */
@@ -44,17 +35,15 @@ export const Variants: Story = {
   render: () => ({
     template: `
       <div style="display: flex; flex-direction: column; gap: var(--space-6)">
-        ${variants
-          .map(
-            (variant) => `
+        ${VARIANTS.map(
+          (variant) => `
         <section>
           <h3 style="${headingStyle}">${variant}</h3>
           <div style="${panelStyle}">
             <lib-link href="/docs/${variant}" variant="${variant}">${variant.charAt(0).toUpperCase()}${variant.slice(1)}</lib-link>
           </div>
         </section>`,
-          )
-          .join('')}
+        ).join('')}
       </div>
     `,
   }),
@@ -133,10 +122,7 @@ export const Themes: Story = {
             <lib-link href="https://example.com/docs" target="_blank">External, new tab</lib-link>
           </div>
         </section>
-        <section
-          data-theme="dark"
-          style="background: var(--background); color: var(--foreground); padding: var(--space-5); border-radius: var(--radius-lg)"
-        >
+        <section data-theme="dark" style="${darkPanelStyle}">
           <h3 style="${headingStyle}">Dark theme</h3>
           <div style="${panelStyle}">
             <lib-link href="/docs/getting-started">Internal</lib-link>

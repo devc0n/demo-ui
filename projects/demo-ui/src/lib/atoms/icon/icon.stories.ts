@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { Icon, type IconName } from './icon';
+import { darkPanelStyle, headingStyle } from '../../story-shared';
 
 const meta: Meta<Icon> = {
   title: 'Atoms/Icon',
@@ -41,8 +42,6 @@ const ICON_NAMES: readonly IconName[] = [
 const iconsMarkup = ICON_NAMES.map((name) => `<lib-icon name="${name}" />`).join('');
 
 const panelStyle = 'display: flex; flex-wrap: wrap; gap: var(--space-5); align-items: center';
-const labelStyle =
-  'margin: 0 0 var(--space-3); font-size: var(--font-size-sm); color: var(--muted-foreground)';
 
 /** All ten icons of the typed union at the token size, in both Themes. */
 export const AllIcons: Story = {
@@ -50,14 +49,11 @@ export const AllIcons: Story = {
     template: `
       <div style="display: flex; flex-direction: column; gap: var(--space-5); color: var(--foreground)">
         <section>
-          <h3 style="${labelStyle}">Light theme (default)</h3>
+          <h3 style="${headingStyle}">Light theme (default)</h3>
           <div style="${panelStyle}">${iconsMarkup}</div>
         </section>
-        <section
-          data-theme="dark"
-          style="background: var(--background); color: var(--foreground); padding: var(--space-5); border-radius: var(--radius-lg)"
-        >
-          <h3 style="${labelStyle}">Dark theme</h3>
+        <section data-theme="dark" style="${darkPanelStyle}">
+          <h3 style="${headingStyle}">Dark theme</h3>
           <div style="${panelStyle}">${iconsMarkup}</div>
         </section>
       </div>
