@@ -1,6 +1,6 @@
 # demo-ui
 
-The component library context: an Angular component library whose styling is expressed exclusively through a 3-tier design token system, and whose components are organized by atomic design level.
+The component library context: an Angular component library whose styling is expressed exclusively through a 3-tier design token system, and whose components are organized by atomic design level. The repository also hosts the RealWorld demo application that consumes the library; its domain vocabulary is recorded under Publishing domain below.
 
 ## Language
 
@@ -62,3 +62,37 @@ A **Link** whose href stays within this application (a relative path).
 **External link**:
 A **Link** whose href points outside this application (absolute or protocol-relative URL), visually marked with an icon placed in front of the label so users can tell it apart at a glance.
 _Avoid_: outbound link, offsite link
+
+### Publishing domain
+
+**User**:
+An authenticated account: the entity you register and sign in as on the API, represented by a JWT.
+_Avoid_: account, customer, member
+
+**Profile**:
+A **User**'s public face — display name, bio and image — as the API exposes it. **Articles** and **Comments** name their author as a **Profile**, never as a **User**.
+_Avoid_: persona, identity
+
+**Article**:
+A published work with a title, description, markdown body and **Tag** list, written by a **Profile** and carrying **Comments**.
+_Avoid_: post, story, blog post
+
+**Comment**:
+A short reply attached to an **Article**; only the **Profile** that wrote it may delete it.
+_Avoid_: reply, response, feedback
+
+**Tag**:
+A short label attached to an **Article**; the home list can be filtered by **Tag**.
+_Avoid_: label, category, keyword
+
+**Feed**:
+The list of **Articles** written by the **Profiles** you follow, as distinct from the global list of all **Articles**.
+_Avoid_: timeline, stream
+
+**Favorite**:
+The state in which a **User** has marked an **Article** as liked, surfaced publicly as a count.
+_Avoid_: like, star, heart
+
+**Following**:
+The relationship from one **User** to another **User**'s **Profile**, which populates the follower's **Feed**.
+_Avoid_: subscribe, friend, connection
