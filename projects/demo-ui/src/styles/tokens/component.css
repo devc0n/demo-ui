@@ -31,4 +31,14 @@
 
   /* Icon Atom (ticket 02): stroke icons take their size from the base font size. */
   --lib-icon-size: var(--font-size-base);
+
+  /* Link Atom (ticket 04): Button's medium geometry and radius on an anchor.
+   * Link has no sizes — these tokens are its single knob, defaulting to the
+   * same Semantic values Button's md size uses. The external-link icon's
+   * size is overridden on the anchor itself (link.css), following the Icon
+   * Atom's ancestor-override pattern. */
+  --lib-link-radius: var(--radius-md);
+  --lib-link-height: calc(var(--space-8) + var(--space-1));
+  --lib-link-padding-inline: var(--space-4);
+  --lib-link-font-size: var(--font-size-sm);
 }
