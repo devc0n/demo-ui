@@ -1,9 +1,18 @@
 {
   // Covers the Storybook config files for the TypeScript project service
-  // (eslint) and the framework's TS settings.
+  // (eslint) and the framework's TS settings. The library sources must be
+  // part of this program too: the angular-vite framework compiles through
+  // @analogjs/vite-plugin-angular's Compilation API, which only transforms
+  // files that are in the tsconfig program — files outside it are skipped
+  // (with a "contains Angular decorators but is not in the TypeScript
+  // program" warning) and reach the browser with their decorators
+  // unprocessed: no inputs registered, no styles inlined, so every story
+  // falls back to component defaults. This mirrors
+  // projects/demo-ui/tsconfig.spec.json, which vitest uses for the same
+  // reason.
   "extends": "../tsconfig.json",
   "compilerOptions": {
     "types": []
   },
-  "include": ["*.ts"]
+  "include": ["*.ts", "../projects/demo-ui/src/**/*.ts"]
 }

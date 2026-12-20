@@ -32,12 +32,19 @@ const variants: readonly ButtonVariant[] = [
 ];
 const sizes: readonly ButtonSize[] = ['sm', 'md', 'lg'];
 
-/** Every size of one variant, enabled and disabled side by side. */
+/**
+ * Every size of one variant, enabled and disabled side by side.
+ *
+ * The disabled half needs an explicit `[disabled]="true"` binding: a bare
+ * `disabled` attribute on a component element reaches the signal input as
+ * the empty string, which is falsy — HTML's boolean-attribute semantics
+ * ("presence means true") only apply to native elements, not components.
+ */
 const buttonsFor = (variant: ButtonVariant): string =>
   sizes
     .flatMap((size) => [
       `<lib-button variant="${variant}" size="${size}">Button</lib-button>`,
-      `<lib-button variant="${variant}" size="${size}" disabled>Button</lib-button>`,
+      `<lib-button variant="${variant}" size="${size}" [disabled]="true">Button</lib-button>`,
     ])
     .join('\n      ');
 
