@@ -4,13 +4,13 @@
 
 **Blocked by:** 01 — Token foundation + Storybook showcase
 
-**Status:** open
+**Status:** done
 
-- [ ] Icon name is a typed union; a name outside the union fails the type check (canary: verified, then reverted)
-- [ ] All ten icons render as inline SVG that inherits `currentColor`
-- [ ] Icon sizing comes from a Component-tier token
-- [ ] Icons are decorative by default — hidden from the accessibility tree
-- [ ] Component is exported from the public API and keeps the `lib-` selector prefix
-- [ ] Spec asserts zero axe violations
-- [ ] Story shows all ten icons in light and dark Themes
-- [ ] `npm run check` passes green
+- [x] Icon name is a typed union; a name outside the union fails the type check (canary: verified, then reverted)
+- [x] All ten icons render as inline SVG that inherits `currentColor`
+- [x] Icon sizing comes from a Component-tier token
+- [x] Icons are decorative by default — hidden from the accessibility tree
+- [x] Component is exported from the public API and keeps the `lib-` selector prefix
+- [x] Spec asserts zero axe violations
+- [x] Story shows all ten icons in light and dark Themes
+- [x] `npm run check` passes green
