@@ -44,6 +44,16 @@ _Avoid_: composite, compound component
 A page-section-level composition of **Molecules** and **Atoms**. Not yet built here; the level is reserved for future growth.
 _Avoid_: section, block, layout
 
+### Surfaces
+
+**Variant**:
+One of the library's shared surface intents — default, secondary, outline, ghost, destructive. Every **Atom** that renders a Button-style surface offers this same set, so the surfaces cannot drift apart between components.
+_Avoid_: style, theme, skin
+
+**Size**:
+One of a fixed set of densities for a surface. **Button** offers sm, md and lg; **Link** has none of its own — its geometry is fixed by **Component tier** tokens.
+_Avoid_: scale, dimension
+
 ### Links
 
 **Internal link**:
