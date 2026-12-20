@@ -1,8 +1,11 @@
 /*
  * Accordion Item styles — expressed exclusively through Design tokens
  * (ADR 0001). The header reuses the Button's icon-label spacing precedent
- * (gap: --space-2) and its focus-ring pattern; only hairline geometry
- * (1px borders) is structural, per the same convention as button.css.
+ * (gap: --space-2) and its focus-ring pattern; hairline geometry is the
+ * codified structural exception to tokens-only styling (ADR 0001). The
+ * atoms' shared surfaces.css is deliberately not loaded here: the molecule
+ * renders none of its variant selectors, so importing it would ship rules
+ * that can never match.
  *
  * The chevron is sized by re-pointing the Icon atom's --lib-icon-size token
  * at the Accordion's own Component-tier token on the header (custom

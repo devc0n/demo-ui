@@ -1,10 +1,13 @@
 /*
  * Link Atom styles — Button's variant surfaces on an anchor (glossary:
  * Internal link / External link), expressed exclusively through Design
- * tokens (ADR 0001). Same conventions as button.css: the Component tier
- * defaults to the Semantic tier, so both Themes work with zero
- * component-specific rules; only hairline geometry — the 1px border and
- * the 2px focus ring with its offset — is structural.
+ * tokens (ADR 0001). The variant surfaces, hover states and focus ring
+ * are shared with the Button atom in ../surfaces.css, loaded through
+ * styleUrls after this file, so the two atoms' surfaces cannot drift
+ * apart. Same conventions as button.css: the Component tier defaults to
+ * the Semantic tier, so both Themes work with zero component-specific
+ * rules; hairline geometry is the codified structural exception
+ * (ADR 0001).
  *
  * Link has no sizes: it carries Button's medium geometry as Component-tier
  * tokens, so navigational text matches the library's button aesthetic and
@@ -34,55 +37,4 @@
    * --lib-icon-size from its ancestors, so Link redefines it here instead
    * of reaching into the icon. */
   --lib-icon-size: var(--font-size-sm);
-}
-
-/* Variants: the same surface pairs as button.css. */
-.lib-link-default {
-  background-color: var(--primary);
-  color: var(--primary-foreground);
-}
-
-.lib-link-default:hover {
-  background-color: var(--secondary);
-  color: var(--secondary-foreground);
-}
-
-.lib-link-secondary {
-  background-color: var(--secondary);
-  color: var(--secondary-foreground);
-}
-
-/* shadcn hovers secondary, outline and ghost onto the accent pair. */
-.lib-link-secondary:hover,
-.lib-link-outline:hover,
-.lib-link-ghost:hover {
-  background-color: var(--accent);
-  color: var(--accent-foreground);
-}
-
-.lib-link-outline {
-  background-color: transparent;
-  border-color: var(--input);
-}
-
-.lib-link-ghost {
-  background-color: transparent;
-}
-
-.lib-link-destructive {
-  background-color: var(--destructive);
-  color: var(--destructive-foreground);
-}
-
-/* shadcn dims destructive on hover (primary/90); the destructive role is
- * Theme-independent, so darkening the surface keeps AA contrast in both
- * Themes — no theme-specific rule needed. */
-.lib-link-destructive:hover {
-  filter: brightness(var(--lib-link-destructive-hover-brightness));
-}
-
-/* Focus: the 2px ring / 2px offset pattern from the Semantic --ring role. */
-.lib-link:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
 }

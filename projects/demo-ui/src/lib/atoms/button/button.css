@@ -2,9 +2,11 @@
  * Button Atom styles — shadcn-inspired, expressed exclusively through Design
  * tokens (ADR 0001). Every color, size and radius comes from the Component
  * tier (which defaults to the Semantic tier, so both Themes work with zero
- * component-specific dark-mode rules). Only hairline geometry — border widths
- * and the 2px focus ring with its 2px offset — is structural, following the
- * same convention as the Foundations/Design Tokens story.
+ * component-specific dark-mode rules). The variant surfaces, hover states,
+ * focus ring and disabled state are shared with the Link atom and live in
+ * ../surfaces.css, which this component loads through styleUrls after this
+ * file. Hairline geometry is the codified structural exception to
+ * tokens-only styling (ADR 0001).
  */
 
 .lib-button {
@@ -40,64 +42,4 @@
   height: var(--lib-button-height-lg);
   padding-inline: var(--lib-button-padding-lg);
   font-size: var(--lib-button-font-size-lg);
-}
-
-/* Variants: surface pairs from the Semantic tier. */
-.lib-button-default {
-  background-color: var(--primary);
-  color: var(--primary-foreground);
-}
-
-.lib-button-default:hover {
-  background-color: var(--secondary);
-  color: var(--secondary-foreground);
-}
-
-.lib-button-secondary {
-  background-color: var(--secondary);
-  color: var(--secondary-foreground);
-}
-
-/* shadcn hovers secondary, outline and ghost onto the accent pair. */
-.lib-button-secondary:hover,
-.lib-button-outline:hover,
-.lib-button-ghost:hover {
-  background-color: var(--accent);
-  color: var(--accent-foreground);
-}
-
-.lib-button-outline {
-  background-color: transparent;
-  border-color: var(--input);
-}
-
-.lib-button-ghost {
-  background-color: transparent;
-}
-
-.lib-button-destructive {
-  background-color: var(--destructive);
-  color: var(--destructive-foreground);
-}
-
-/* shadcn dims destructive on hover (primary/90); the destructive role is
- * Theme-independent, so darkening the surface keeps AA contrast in both
- * Themes — no theme-specific rule needed. */
-.lib-button-destructive:hover {
-  filter: brightness(var(--lib-button-destructive-hover-brightness));
-}
-
-/* Focus: the 2px ring / 2px offset pattern from the Semantic --ring role. */
-.lib-button:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-/* Disabled: de-emphasised onto the muted pair (audited at WCAG AA in both
- * Themes) and non-interactive via the rendered disabled attribute. Declared
- * last so it overrides every variant surface on tie. */
-.lib-button:disabled {
-  background-color: var(--muted);
-  color: var(--muted-foreground);
-  border-color: transparent;
 }

@@ -28,7 +28,7 @@ function isExternalHref(href: string): boolean {
 @Component({
   selector: 'lib-link',
   imports: [Icon],
-  styleUrl: './link.css',
+  styleUrls: ['./link.css', '../surfaces.css'],
   template: `
     <a [class]="classes()" [href]="href()" [attr.target]="target()" [attr.rel]="rel()">
       @if (external()) {

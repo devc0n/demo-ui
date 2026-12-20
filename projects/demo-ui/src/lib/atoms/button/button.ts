@@ -12,7 +12,7 @@ export type ButtonSize = 'sm' | 'md' | 'lg';
 
 @Component({
   selector: 'lib-button',
-  styleUrl: './button.css',
+  styleUrls: ['./button.css', '../surfaces.css'],
   template: `
     <button [class]="classes()" [type]="type()" [disabled]="disabled()">
       <ng-content />
