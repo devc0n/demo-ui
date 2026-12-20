@@ -4,13 +4,13 @@
 
 **Blocked by:** 01 — Token foundation + Storybook showcase
 
-**Status:** open
+**Status:** done
 
-- [ ] `type` defaults to `"button"` and is overridable by the caller
-- [ ] All five variant and three size branches are asserted by the spec (mutation-killing coverage)
-- [ ] Disabled is visually de-emphasised and non-interactive
-- [ ] Hover and focus styling is driven by tokens
-- [ ] Styling uses class bindings computed from the inputs, never ngClass
-- [ ] Spec asserts zero axe violations
-- [ ] Story covers every variant × size × state combination
-- [ ] `npm run check` passes green
+- [x] `type` defaults to `"button"` and is overridable by the caller
+- [x] All five variant and three size branches are asserted by the spec (mutation-killing coverage)
+- [x] Disabled is visually de-emphasised and non-interactive
+- [x] Hover and focus styling is driven by tokens
+- [x] Styling uses class bindings computed from the inputs, never ngClass
+- [x] Spec asserts zero axe violations
+- [x] Story covers every variant × size × state combination
+- [x] `npm run check` passes green
