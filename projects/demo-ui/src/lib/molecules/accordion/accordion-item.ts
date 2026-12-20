@@ -12,6 +12,9 @@ import { Icon } from '../../atoms/icon/icon';
  * unique-selection dispatcher, and the `disabled` gate on toggle()/open()/
  * close(). This component renders that state: a header button carrying the
  * chevron icon and the title, and a `region` panel for the projected content.
+ * The ARIA contract mirrors Material: the header exposes aria-expanded and
+ * points aria-controls at the panel; the panel is a labelled region whose
+ * aria-labelledby points back at the header.
  *
  * DI note: the item self-provides `CDK_ACCORDION` as undefined (mirroring
  * Material's panel) and the CDK injects it with `skipSelf`, so an item
@@ -24,11 +27,24 @@ import { Icon } from '../../atoms/icon/icon';
   imports: [Icon],
   providers: [{ provide: CDK_ACCORDION, useValue: undefined }],
   template: `
-    <button type="button" class="lib-accordion-header" [id]="headerId">
+    <button
+      type="button"
+      class="lib-accordion-header"
+      [id]="headerId"
+      [attr.aria-controls]="id"
+      [attr.aria-expanded]="expanded"
+      (click)="toggle()"
+    >
       <lib-icon [name]="expanded ? 'chevron-up' : 'chevron-down'" />
       <span class="lib-accordion-title">{{ title() }}</span>
     </button>
-    <div class="lib-accordion-panel" role="region" [id]="id" [attr.aria-labelledby]="headerId">
+    <div
+      class="lib-accordion-panel"
+      role="region"
+      [id]="id"
+      [attr.aria-labelledby]="headerId"
+      [class.lib-accordion-panel--open]="expanded"
+    >
       <div class="lib-accordion-panel-body">
         <ng-content />
       </div>

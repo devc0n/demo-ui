@@ -50,6 +50,38 @@ describe('Accordion molecule', () => {
     return [...root.querySelectorAll<HTMLElement>('lib-accordion-item .lib-accordion-panel')];
   }
 
+  function headerAt(index: number): HTMLButtonElement {
+    const button = headers()[index];
+    if (button === undefined) {
+      throw new Error(`Expected item ${String(index)} to render a header button`);
+    }
+    return button;
+  }
+
+  function panelAt(index: number): HTMLElement {
+    const panel = panels()[index];
+    if (panel === undefined) {
+      throw new Error(`Expected item ${String(index)} to render a panel`);
+    }
+    return panel;
+  }
+
+  /**
+   * The chevron geometry the Icon atom publishes, copied here as this spec's
+   * independent source of truth: closed shows chevron-down, open shows
+   * chevron-up (the shadcn rotate-180 look, without depending on transforms).
+   */
+  const CHEVRON_DOWN = 'M6 9l6 6 6-6';
+  const CHEVRON_UP = 'M6 15l6-6 6 6';
+
+  function chevronGeometry(button: HTMLButtonElement): string {
+    const path = button.querySelector('lib-icon svg path');
+    if (path === null) {
+      throw new Error('Expected the header button to render a chevron icon');
+    }
+    return path.getAttribute('d') ?? '';
+  }
+
   describe('structure', () => {
     it('should create the molecule: a container projecting three items', () => {
       expect(root.querySelector('lib-accordion')).toBeTruthy();
@@ -76,6 +108,56 @@ describe('Accordion molecule', () => {
         'Second content',
         'Third content',
       ]);
+    });
+  });
+
+  describe('header toggle', () => {
+    it('opens on click: aria-expanded flips to true and the panel opens', async () => {
+      headerAt(0).click();
+      await fixture.whenStable();
+      expect(headerAt(0).getAttribute('aria-expanded')).toBe('true');
+      expect(panelAt(0).classList.contains('lib-accordion-panel--open')).toBe(true);
+      expect(chevronGeometry(headerAt(0))).toBe(CHEVRON_UP);
+    });
+
+    it('closes on a second click: aria-expanded flips back to false', async () => {
+      headerAt(0).click();
+      await fixture.whenStable();
+      headerAt(0).click();
+      await fixture.whenStable();
+      expect(headerAt(0).getAttribute('aria-expanded')).toBe('false');
+      expect(panelAt(0).classList.contains('lib-accordion-panel--open')).toBe(false);
+      expect(chevronGeometry(headerAt(0))).toBe(CHEVRON_DOWN);
+    });
+
+    it('starts collapsed: every header reports aria-expanded false', () => {
+      expect(headers().map((button) => button.getAttribute('aria-expanded'))).toEqual([
+        'false',
+        'false',
+        'false',
+      ]);
+    });
+  });
+
+  describe('ARIA wiring', () => {
+    it('wires aria-controls on the header to the panel id', () => {
+      expect(headerAt(0).getAttribute('aria-controls')).toBe(panelAt(0).id);
+      expect(panelAt(0).id).toContain('cdk-accordion-child-');
+    });
+
+    it('labels the panel region with the header id', () => {
+      expect(panelAt(0).getAttribute('role')).toBe('region');
+      expect(panelAt(0).getAttribute('aria-labelledby')).toBe(headerAt(0).id);
+      expect(headerAt(0).id).toContain('lib-accordion-header-');
+    });
+
+    it('gives every item unique ids, so the wiring never collides', () => {
+      const itemIds = panels().map((panel) => panel.id);
+      const headerIds = headers().map((button) => button.id);
+      expect(new Set(itemIds).size).toBe(3);
+      expect(new Set(headerIds).size).toBe(3);
+      expect(itemIds).not.toContain('');
+      expect(headerIds).not.toContain('');
     });
   });
 });
