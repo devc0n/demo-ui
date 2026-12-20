@@ -66,7 +66,10 @@ export class Icon {
 
   /**
    * The path geometry for the selected icon, one `d` string per path.
-   * Public because Angular templates cannot read private members.
+   *
+   * protected rather than private: this ngc setup validates template
+   * expressions but does not count template reads toward noUnusedLocals,
+   * so a private member bound only in the template fails typecheck.
    */
-  readonly paths = computed(() => ICON_GEOMETRY[this.name()]);
+  protected readonly paths = computed(() => ICON_GEOMETRY[this.name()]);
 }
