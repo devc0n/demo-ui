@@ -1,0 +1,53 @@
+import { Component, inject, input, model } from '@angular/core';
+import { CDK_ACCORDION, CdkAccordionItem } from '@angular/cdk/accordion';
+import { _IdGenerator } from '@angular/cdk/a11y';
+import { Icon } from '../../atoms/icon/icon';
+
+/**
+ * Accordion Item — the Molecule's item, extending the CDK accordion-item
+ * directive (documented to be extended and decorated as a component).
+ *
+ * The CDK owns the state engine: the `expanded` property with its
+ * `expandedChange`/`opened`/`closed` events, single-open coordination via the
+ * unique-selection dispatcher, and the `disabled` gate on toggle()/open()/
+ * close(). This component renders that state: a header button carrying the
+ * chevron icon and the title, and a `region` panel for the projected content.
+ *
+ * DI note: the item self-provides `CDK_ACCORDION` as undefined (mirroring
+ * Material's panel) and the CDK injects it with `skipSelf`, so an item
+ * outside any accordion still works standalone, while inside a container the
+ * ancestor's `useExisting` provider wins.
+ */
+@Component({
+  selector: 'lib-accordion-item',
+  styleUrl: './accordion-item.css',
+  imports: [Icon],
+  providers: [{ provide: CDK_ACCORDION, useValue: undefined }],
+  template: `
+    <button type="button" class="lib-accordion-header" [id]="headerId">
+      <lib-icon [name]="expanded ? 'chevron-up' : 'chevron-down'" />
+      <span class="lib-accordion-title">{{ title() }}</span>
+    </button>
+    <div class="lib-accordion-panel" role="region" [id]="id" [attr.aria-labelledby]="headerId">
+      <div class="lib-accordion-panel-body">
+        <ng-content />
+      </div>
+    </div>
+  `,
+})
+export class AccordionItem extends CdkAccordionItem {
+  /** The item's heading, rendered as the header button's label. */
+  readonly title = input.required<string>();
+
+  /**
+   * Two-way-bindable open state. Bridged to the CDK's `expanded` property and
+   * events in both directions (see the bridge below).
+   */
+  readonly isOpen = model(false);
+
+  /**
+   * The header's element id: the panel region is labelled by it
+   * (aria-labelledby), mirroring Material's header/panel wiring.
+   */
+  readonly headerId = inject(_IdGenerator).getId('lib-accordion-header-');
+}

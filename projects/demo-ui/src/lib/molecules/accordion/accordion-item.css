@@ -1,0 +1,46 @@
+/*
+ * Accordion Item styles — expressed exclusively through Design tokens
+ * (ADR 0001). The header reuses the Button's icon-label spacing precedent
+ * (gap: --space-2) and its focus-ring pattern; only hairline geometry
+ * (1px borders) is structural, per the same convention as button.css.
+ *
+ * The chevron is sized by re-pointing the Icon atom's --lib-icon-size token
+ * at the Accordion's own Component-tier token on the header (custom
+ * properties inherit; the svg picks up the nearest value).
+ */
+
+:host {
+  display: block;
+  border-bottom: 1px solid var(--border);
+}
+
+.lib-accordion-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--lib-accordion-header-padding);
+  border: 0;
+  background-color: transparent;
+  font-family: inherit;
+  font-size: var(--lib-accordion-header-font-size);
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+  --lib-icon-size: var(--lib-accordion-icon-size);
+}
+
+/* Panel: the grid-template-rows collapse/expand mechanic. The transition and
+ * its reduced-motion guard arrive with the animation slice. */
+.lib-accordion-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+}
+
+.lib-accordion-panel--open {
+  grid-template-rows: 1fr;
+}
+
+.lib-accordion-panel-body {
+  overflow: hidden;
+}

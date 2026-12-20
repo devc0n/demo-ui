@@ -31,4 +31,11 @@
 
   /* Icon Atom (ticket 02): stroke icons take their size from the base font size. */
   --lib-icon-size: var(--font-size-base);
+
+  /* Accordion Molecule (ticket 05): header metrics. --lib-accordion-icon-size
+   * is re-pointed at the Icon atom's --lib-icon-size on the header, so the
+   * chevron can be retuned here without touching the atom's default. */
+  --lib-accordion-header-padding: var(--space-4);
+  --lib-accordion-header-font-size: var(--font-size-sm);
+  --lib-accordion-icon-size: var(--font-size-sm);
 }
