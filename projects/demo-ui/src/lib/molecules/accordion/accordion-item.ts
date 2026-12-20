@@ -79,6 +79,8 @@ export class AccordionItem extends CdkAccordionItem {
 
     // CDK → consumer: header clicks, openAll()/closeAll() and single-open
     // coordination all surface as expandedChange, which feeds the model().
-    this.expandedChange.subscribe((expanded) => { this.isOpen.set(expanded); });
+    this.expandedChange.subscribe((expanded) => {
+      this.isOpen.set(expanded);
+    });
   }
 }
