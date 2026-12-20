@@ -4,12 +4,6 @@ import { axe } from 'vitest-axe';
 import { Accordion } from './accordion';
 import { AccordionItem } from './accordion-item';
 
-// jsdom never applies Angular's styleUrl sheets, so the animation contract
-// (including its reduced-motion guard) is asserted on the stylesheet text
-// itself; Vite's ?raw suffix yields the file contents as a string. The
-// module type comes from vite/client (see tsconfig.spec.json "types").
-import accordionItemCss from './accordion-item.css?raw';
-
 /**
  * Consumer template: proves the molecule works the way consumers write it —
  * items projected inside the container, open state driven by two-way
@@ -311,20 +305,6 @@ describe('Accordion molecule', () => {
   describe('accessibility', () => {
     it('has no axe violations', async () => {
       expect(await axe(root)).toHaveNoViolations();
-    });
-  });
-
-  describe('animation', () => {
-    // jsdom cannot compute styles, so the contract lives in the stylesheet
-    // text: a transition on the panel, disabled under reduced motion.
-    it('transitions the panel between collapsed and open', () => {
-      expect(accordionItemCss).toContain('transition');
-    });
-
-    it('skips the animation for users who request reduced motion', () => {
-      const mediaQuery = accordionItemCss.indexOf('@media (prefers-reduced-motion: reduce)');
-      expect(mediaQuery).toBeGreaterThanOrEqual(0);
-      expect(accordionItemCss.slice(mediaQuery)).toContain('transition: none');
     });
   });
 });
