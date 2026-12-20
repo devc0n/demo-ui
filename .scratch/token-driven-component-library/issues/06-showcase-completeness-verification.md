@@ -4,12 +4,12 @@
 
 **Blocked by:** 03 — Button atom, 04 — Link atom, 05 — Accordion molecule
 
-**Status:** open
+**Status:** done
 
-- [ ] All five components exported from the public API; exactly one import surface
-- [ ] Stryker full run (CI mode, non-incremental) meets the threshold on all new logic
-- [ ] Storybook in a real browser shows every component, variant and state in both Themes
-- [ ] Hand contrast audit passes WCAG AA on every foreground/background and surface pairing
-- [ ] Knip reports no dead code, including the story files
-- [ ] GLOSSARY.md reflects every concept the implementation introduced
-- [ ] `npm run check` passes green (full, non-incremental)
+- [x] All five components exported from the public API; exactly one import surface
+- [x] Stryker full run (CI mode, non-incremental) meets the threshold on all new logic
+- [x] Storybook in a real browser shows every component, variant and state in both Themes
+- [x] Hand contrast audit passes WCAG AA on every foreground/background and surface pairing
+- [x] Knip reports no dead code, including the story files
+- [x] GLOSSARY.md reflects every concept the implementation introduced
+- [x] `npm run check` passes green (full, non-incremental)
