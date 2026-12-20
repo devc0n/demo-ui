@@ -1,4 +1,5 @@
-import { Component, effect, inject, input, model } from '@angular/core';
+import { Component, DestroyRef, effect, inject, input, model } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CDK_ACCORDION, CdkAccordionItem } from '@angular/cdk/accordion';
 import { _IdGenerator } from '@angular/cdk/a11y';
 import { Icon } from '../../atoms/icon/icon';
@@ -74,6 +75,8 @@ export class AccordionItem extends CdkAccordionItem {
   constructor() {
     super();
 
+    const destroyRef = inject(DestroyRef);
+
     // Consumer → CDK: every isOpen change writes the inherited `expanded`
     // setter. Its same-value guard makes the round-trip below loop-free.
     effect(() => {
@@ -82,7 +85,9 @@ export class AccordionItem extends CdkAccordionItem {
 
     // CDK → consumer: header clicks, openAll()/closeAll() and single-open
     // coordination all surface as expandedChange, which feeds the model().
-    this.expandedChange.subscribe((expanded) => {
+    // The CDK never completes the stream on destroy, so the subscription is
+    // torn down with the component.
+    this.expandedChange.pipe(takeUntilDestroyed(destroyRef)).subscribe((expanded) => {
       this.isOpen.set(expanded);
     });
   }
