@@ -50,7 +50,7 @@ export const Variants: Story = {
         <section>
           <h3 style="${headingStyle}">${variant}</h3>
           <div style="${panelStyle}">
-            <lib-link href="/docs/${variant}">${variant.charAt(0).toUpperCase()}${variant.slice(1)}</lib-link>
+            <lib-link href="/docs/${variant}" variant="${variant}">${variant.charAt(0).toUpperCase()}${variant.slice(1)}</lib-link>
           </div>
         </section>`,
           )
