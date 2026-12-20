@@ -9,7 +9,23 @@
  *   --lib-button-radius: var(--radius-md);
  *   --lib-button-height: var(--space-8);
  *   --lib-icon-size: var(--font-size-base);
- *
- * No components exist yet — the Button, Link, Icon and Accordion land in the
- * follow-up tickets — so this file deliberately defines no tokens yet.
  */
+
+:root {
+  /* Button Atom — shadcn-inspired geometry, defaulting to Semantic values.
+   * Heights keep the shadcn rhythm (2rem / 2.25rem / 2.5rem) as arithmetic
+   * on the spacing scale, so no raw values enter this tier. */
+  --lib-button-radius: var(--radius-md);
+
+  --lib-button-height-sm: var(--space-8);
+  --lib-button-height-md: calc(var(--space-8) + var(--space-1));
+  --lib-button-height-lg: calc(var(--space-8) + var(--space-2));
+
+  --lib-button-padding-sm: var(--space-3);
+  --lib-button-padding-md: var(--space-4);
+  --lib-button-padding-lg: var(--space-4);
+
+  --lib-button-font-size-sm: var(--font-size-sm);
+  --lib-button-font-size-md: var(--font-size-sm);
+  --lib-button-font-size-lg: var(--font-size-base);
+}
