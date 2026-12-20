@@ -79,5 +79,10 @@
   --destructive-foreground: var(--ref-shade-985);
   --border: var(--ref-shade-1000-10);
   --input: var(--ref-shade-1000-15);
-  --ring: var(--ref-shade-556);
+  /* Brighter than the light Theme's ring: WCAG 1.4.11 needs the focus
+   * indicator at 3:1 on EVERY surface it can sit on, including the accent
+   * hover surface (shade-371), where shade-556 only reaches 2.2:1 in dark.
+   * shade-708 — already the dark muted-foreground shade — clears every dark
+   * surface with headroom (audited with the contrast script). */
+  --ring: var(--ref-shade-708);
 }
