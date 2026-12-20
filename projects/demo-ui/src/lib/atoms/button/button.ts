@@ -1,10 +1,11 @@
 import { Component, computed, input } from '@angular/core';
+import type { Variant } from '../../variants';
 
 /**
  * Surface intent of a Button, following the shadcn variant system. The Link
  * Atom (ticket 04) reuses this variant set on an anchor.
  */
-export type ButtonVariant = 'default' | 'secondary' | 'outline' | 'ghost' | 'destructive';
+export type ButtonVariant = Variant;
 
 /** Density of a Button. */
 export type ButtonSize = 'sm' | 'md' | 'lg';
