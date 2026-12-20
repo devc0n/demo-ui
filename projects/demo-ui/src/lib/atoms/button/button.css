@@ -1,0 +1,45 @@
+/*
+ * Button Atom styles — shadcn-inspired, expressed exclusively through Design
+ * tokens (ADR 0001). Every color, size and radius comes from the Component
+ * tier (which defaults to the Semantic tier, so both Themes work with zero
+ * component-specific dark-mode rules). The variant surfaces, hover states,
+ * focus ring and disabled state are shared with the Link atom and live in
+ * ../surfaces.css, which this component loads through styleUrls after this
+ * file. Hairline geometry is the codified structural exception to
+ * tokens-only styling (ADR 0001).
+ */
+
+.lib-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  border: 1px solid transparent; /* reserves the outline variant's border box */
+  border-radius: var(--lib-button-radius);
+  font-family: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-200),
+    color var(--duration-200);
+}
+
+/* Sizes: fixed heights keep the shadcn rhythm (2rem / 2.25rem / 2.5rem). */
+.lib-button-sm {
+  height: var(--lib-button-height-sm);
+  padding-inline: var(--lib-button-padding-sm);
+  font-size: var(--lib-button-font-size-sm);
+}
+
+.lib-button-md {
+  height: var(--lib-button-height-md);
+  padding-inline: var(--lib-button-padding-md);
+  font-size: var(--lib-button-font-size-md);
+}
+
+.lib-button-lg {
+  height: var(--lib-button-height-lg);
+  padding-inline: var(--lib-button-padding-lg);
+  font-size: var(--lib-button-font-size-lg);
+}

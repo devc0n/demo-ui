@@ -1,0 +1,59 @@
+/*
+ * Component tier — per-component Design tokens.
+ *
+ * Convention (glossary: Component tier): one token per component property,
+ * named --lib-<component>-<property>, defaulting to a Semantic tier value so
+ * a single component can be retuned without affecting the rest of the
+ * library, e.g.:
+ *
+ *   --lib-button-radius: var(--radius-md);
+ *   --lib-button-height: var(--space-8);
+ *   --lib-icon-size: var(--font-size-base);
+ */
+
+:root {
+  /* Button Atom — shadcn-inspired geometry, defaulting to Semantic values.
+   * Heights keep the shadcn rhythm (2rem / 2.25rem / 2.5rem) as arithmetic
+   * on the spacing scale, so no raw values enter this tier. */
+  --lib-button-radius: var(--radius-md);
+
+  --lib-button-height-sm: var(--space-8);
+  --lib-button-height-md: calc(var(--space-8) + var(--space-1));
+  --lib-button-height-lg: calc(var(--space-8) + var(--space-2));
+
+  --lib-button-padding-sm: var(--space-3);
+  --lib-button-padding-md: var(--space-4);
+  --lib-button-padding-lg: var(--space-4);
+
+  --lib-button-font-size-sm: var(--font-size-sm);
+  --lib-button-font-size-md: var(--font-size-sm);
+  --lib-button-font-size-lg: var(--font-size-base);
+
+  /* Icon Atom (ticket 02): stroke icons take their size from the base font size. */
+  --lib-icon-size: var(--font-size-base);
+
+  /* Link Atom (ticket 04): Button's medium geometry and radius on an anchor.
+   * Link has no sizes — these tokens are its single knob, defaulting to the
+   * same Semantic values Button's md size uses. The external-link icon's
+   * size is overridden on the anchor itself (link.css), following the Icon
+   * Atom's ancestor-override pattern. */
+  --lib-link-radius: var(--radius-md);
+  --lib-link-height: calc(var(--space-8) + var(--space-1));
+  --lib-link-padding-inline: var(--space-4);
+  --lib-link-font-size: var(--font-size-sm);
+
+  /* Button/Link atoms: shadcn dims the destructive surface on hover with a
+   * brightness factor. No Semantic tier role maps to a filter factor, so
+   * the raw value lives here — the Component tier's per-component knob —
+   * duplicated per atom the way --lib-button-radius and --lib-link-radius
+   * duplicate the same radius. */
+  --lib-button-destructive-hover-brightness: 0.9;
+  --lib-link-destructive-hover-brightness: 0.9;
+
+  /* Accordion Molecule (ticket 05): header metrics. --lib-accordion-icon-size
+   * is re-pointed at the Icon atom's --lib-icon-size on the header, so the
+   * chevron can be retuned here without touching the atom's default. */
+  --lib-accordion-header-padding: var(--space-4);
+  --lib-accordion-header-font-size: var(--font-size-sm);
+  --lib-accordion-icon-size: var(--font-size-sm);
+}

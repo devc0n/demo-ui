@@ -1,0 +1,40 @@
+/*
+ * Link Atom styles — Button's variant surfaces on an anchor (glossary:
+ * Internal link / External link), expressed exclusively through Design
+ * tokens (ADR 0001). The variant surfaces, hover states and focus ring
+ * are shared with the Button atom in ../surfaces.css, loaded through
+ * styleUrls after this file, so the two atoms' surfaces cannot drift
+ * apart. Same conventions as button.css: the Component tier defaults to
+ * the Semantic tier, so both Themes work with zero component-specific
+ * rules; hairline geometry is the codified structural exception
+ * (ADR 0001).
+ *
+ * Link has no sizes: it carries Button's medium geometry as Component-tier
+ * tokens, so navigational text matches the library's button aesthetic and
+ * consumers retune it by editing tokens alone.
+ */
+
+.lib-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2); /* icon-label spacing, the Button base's precedent */
+  box-sizing: border-box;
+  border: 1px solid transparent; /* reserves the outline variant's border box */
+  border-radius: var(--lib-link-radius);
+  height: var(--lib-link-height);
+  padding-inline: var(--lib-link-padding-inline);
+  font-family: inherit;
+  font-size: var(--lib-link-font-size);
+  text-decoration: none; /* Button aesthetic: anchors here are not underlined */
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-200),
+    color var(--duration-200);
+
+  /* The external-link icon rides along at text size: the Icon Atom reads
+   * --lib-icon-size from its ancestors, so Link redefines it here instead
+   * of reaching into the icon. */
+  --lib-icon-size: var(--font-size-sm);
+}

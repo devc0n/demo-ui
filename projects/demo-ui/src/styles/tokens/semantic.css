@@ -1,0 +1,88 @@
+/*
+ * Semantic tier — role-based Design tokens; the only tier that attaches meaning.
+ *
+ * Each Theme is one complete set of values (glossary: Theme): light applies
+ * with no attribute at all; dark activates by setting data-theme="dark" on
+ * any ancestor element. Only the color roles below differ between Themes —
+ * the theme-independent roles map 1:1 to the Reference tier and never change.
+ */
+
+:root {
+  /* Theme-independent roles. */
+  --radius-sm: var(--ref-radius-sm);
+  --radius-md: var(--ref-radius-md);
+  --radius-lg: var(--ref-radius-lg);
+  --radius-xl: var(--ref-radius-xl);
+
+  --space-1: var(--ref-space-1);
+  --space-2: var(--ref-space-2);
+  --space-3: var(--ref-space-3);
+  --space-4: var(--ref-space-4);
+  --space-5: var(--ref-space-5);
+  --space-6: var(--ref-space-6);
+  --space-8: var(--ref-space-8);
+
+  --font-size-xs: var(--ref-font-size-xs);
+  --font-size-sm: var(--ref-font-size-sm);
+  --font-size-base: var(--ref-font-size-base);
+  --font-size-lg: var(--ref-font-size-lg);
+
+  --shadow-sm: var(--ref-shadow-sm);
+  --shadow-md: var(--ref-shadow-md);
+
+  --duration-100: var(--ref-duration-100);
+  --duration-200: var(--ref-duration-200);
+  --duration-300: var(--ref-duration-300);
+  --duration-500: var(--ref-duration-500);
+
+  /* Light Theme color roles (the default). */
+  --background: var(--ref-shade-1000);
+  --foreground: var(--ref-shade-0);
+  --card: var(--ref-shade-1000);
+  --card-foreground: var(--ref-shade-0);
+  --popover: var(--ref-shade-1000);
+  --popover-foreground: var(--ref-shade-0);
+  --primary: var(--ref-shade-0);
+  --primary-foreground: var(--ref-shade-985);
+  --secondary: var(--ref-shade-970);
+  --secondary-foreground: var(--ref-shade-205);
+  --muted: var(--ref-shade-970);
+  --muted-foreground: var(--ref-shade-520);
+  --accent: var(--ref-shade-970);
+  --accent-foreground: var(--ref-shade-205);
+  --destructive: var(--ref-red-577);
+  --destructive-foreground: var(--ref-shade-985);
+  --border: var(--ref-shade-922);
+  --input: var(--ref-shade-922);
+  --ring: var(--ref-shade-556);
+}
+
+/* Dark Theme: overrides every color role; theme-independent roles are unchanged.
+ * destructive stays Theme-independent (shadcn v3 semantics): the red is dark
+ * enough for near-white text at WCAG AA in both Themes. */
+[data-theme='dark'] {
+  --background: var(--ref-shade-145);
+  --foreground: var(--ref-shade-985);
+  --card: var(--ref-shade-205);
+  --card-foreground: var(--ref-shade-985);
+  --popover: var(--ref-shade-205);
+  --popover-foreground: var(--ref-shade-985);
+  --primary: var(--ref-shade-922);
+  --primary-foreground: var(--ref-shade-205);
+  --secondary: var(--ref-shade-269);
+  --secondary-foreground: var(--ref-shade-985);
+  --muted: var(--ref-shade-269);
+  --muted-foreground: var(--ref-shade-708);
+  --accent: var(--ref-shade-371);
+  --accent-foreground: var(--ref-shade-985);
+  --destructive: var(--ref-red-577);
+  --destructive-foreground: var(--ref-shade-985);
+  --border: var(--ref-shade-1000-10);
+  --input: var(--ref-shade-1000-15);
+  /* Brighter than the light Theme's ring: WCAG 1.4.11 needs the focus
+   * indicator at 3:1 on EVERY surface it can sit on, including the accent
+   * hover surface (shade-371), where shade-556 only reaches 2.2:1 in dark.
+   * shade-708 — already the dark muted-foreground shade — clears every dark
+   * surface with headroom (audited with the contrast script). */
+  --ring: var(--ref-shade-708);
+}

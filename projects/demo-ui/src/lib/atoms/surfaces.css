@@ -1,0 +1,88 @@
+/*
+ * The surface system shared by the Button and Link atoms (glossary:
+ * Variant): the five surface intents, their hover states, the focus ring
+ * and Button's disabled state, written once so the two atoms' surfaces
+ * cannot drift apart. Each atom loads this file through styleUrls after
+ * its own stylesheet: component geometry stays component-specific, and
+ * the disabled state — declared last here — still overrides every variant
+ * surface on a specificity tie, exactly as it did while the rules were
+ * duplicated. Hairline geometry (1px borders, the 2px focus ring and its
+ * offset) is the codified structural exception to tokens-only styling
+ * (ADR 0001).
+ */
+
+/* Variants: surface pairs from the Semantic tier. */
+.lib-button-default,
+.lib-link-default {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.lib-button-default:hover,
+.lib-link-default:hover {
+  background-color: var(--secondary);
+  color: var(--secondary-foreground);
+}
+
+.lib-button-secondary,
+.lib-link-secondary {
+  background-color: var(--secondary);
+  color: var(--secondary-foreground);
+}
+
+/* shadcn hovers secondary, outline and ghost onto the accent pair. */
+.lib-button-secondary:hover,
+.lib-button-outline:hover,
+.lib-button-ghost:hover,
+.lib-link-secondary:hover,
+.lib-link-outline:hover,
+.lib-link-ghost:hover {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.lib-button-outline,
+.lib-link-outline {
+  background-color: transparent;
+  border-color: var(--input);
+}
+
+.lib-button-ghost,
+.lib-link-ghost {
+  background-color: transparent;
+}
+
+.lib-button-destructive,
+.lib-link-destructive {
+  background-color: var(--destructive);
+  color: var(--destructive-foreground);
+}
+
+/* shadcn dims destructive on hover (primary/90); the destructive role is
+ * Theme-independent, so darkening the surface keeps AA contrast in both
+ * Themes — no theme-specific rule needed. Each atom's brightness factor
+ * is a Component-tier token, so either surface can be retuned alone. */
+.lib-button-destructive:hover {
+  filter: brightness(var(--lib-button-destructive-hover-brightness));
+}
+
+.lib-link-destructive:hover {
+  filter: brightness(var(--lib-link-destructive-hover-brightness));
+}
+
+/* Focus: the 2px ring / 2px offset pattern from the Semantic --ring role. */
+.lib-button:focus-visible,
+.lib-link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Disabled — Button's state only; Link has no disabled concept.
+ * De-emphasised onto the muted pair (audited at WCAG AA in both Themes)
+ * and non-interactive via the rendered disabled attribute. Declared last
+ * so it overrides every variant surface on tie. */
+.lib-button:disabled {
+  background-color: var(--muted);
+  color: var(--muted-foreground);
+  border-color: transparent;
+}

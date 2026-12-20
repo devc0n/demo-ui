@@ -6,6 +6,9 @@
 /out-tsc
 /bazel-out
 
+# Storybook build output (storybook build default)
+/storybook-static
+
 # Node
 /node_modules
 npm-debug.log

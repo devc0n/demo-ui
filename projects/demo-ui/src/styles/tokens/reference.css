@@ -1,0 +1,64 @@
+/*
+ * Reference tier — raw, meaning-free Design tokens.
+ *
+ * Values here carry no meaning (glossary: Reference tier); only the Semantic
+ * tier consumes them. Palette shades are the shadcn/ui default-theme palette
+ * (oklch); the shade number is the lightness × 1000, so the scale reads
+ * top-to-bottom from white to black without implying any usage.
+ */
+
+:root {
+  /* Neutral palette shades. */
+  --ref-shade-0: oklch(0 0 0);
+  --ref-shade-145: oklch(0.145 0 0);
+  --ref-shade-205: oklch(0.205 0 0);
+  --ref-shade-269: oklch(0.269 0 0);
+  --ref-shade-371: oklch(0.371 0 0);
+  --ref-shade-520: oklch(0.52 0 0);
+  --ref-shade-556: oklch(0.556 0 0);
+  --ref-shade-708: oklch(0.708 0 0);
+  --ref-shade-922: oklch(0.922 0 0);
+  --ref-shade-960: oklch(0.96 0 0);
+  --ref-shade-970: oklch(0.97 0 0);
+  --ref-shade-985: oklch(0.985 0 0);
+  --ref-shade-1000: oklch(1 0 0);
+
+  /* Translucent neutrals: alpha stops of shade-1000. */
+  --ref-shade-1000-10: oklch(1 0 0 / 10%);
+  --ref-shade-1000-15: oklch(1 0 0 / 15%);
+
+  /* Red palette shade (hue ≈ 27°). Dark enough to host near-white text at
+   * WCAG AA in both Themes, so the destructive role is Theme-independent. */
+  --ref-red-577: oklch(0.577 0.245 27.325);
+
+  /* Spacing scale. */
+  --ref-space-1: 0.25rem;
+  --ref-space-2: 0.5rem;
+  --ref-space-3: 0.75rem;
+  --ref-space-4: 1rem;
+  --ref-space-5: 1.25rem;
+  --ref-space-6: 1.5rem;
+  --ref-space-8: 2rem;
+
+  /* Radii. */
+  --ref-radius-sm: 0.375rem;
+  --ref-radius-md: 0.5rem;
+  --ref-radius-lg: 0.625rem;
+  --ref-radius-xl: 0.875rem;
+
+  /* Font sizes. */
+  --ref-font-size-xs: 0.75rem;
+  --ref-font-size-sm: 0.875rem;
+  --ref-font-size-base: 1rem;
+  --ref-font-size-lg: 1.125rem;
+
+  /* Shadows. */
+  --ref-shadow-sm: 0 1px 2px 0 oklch(0 0 0 / 5%);
+  --ref-shadow-md: 0 4px 6px -1px oklch(0 0 0 / 10%), 0 2px 4px -2px oklch(0 0 0 / 10%);
+
+  /* Motion durations. */
+  --ref-duration-100: 100ms;
+  --ref-duration-200: 200ms;
+  --ref-duration-300: 300ms;
+  --ref-duration-500: 500ms;
+}
