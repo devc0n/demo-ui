@@ -1,7 +1,7 @@
 ---
 title: 02 — Scaffold the realworld-demo application project
 labels: [ready-for-agent]
-status: open
+status: closed
 created: 2026-12-20
 ---
 
