@@ -50,5 +50,8 @@ Thumbs.db
 /.stryker-tmp
 /reports
 
+# Scratch dir the contract drift check regenerates into (scripts/check-contract.mjs)
+/.contract-check-*
+
 # Agent worktrees and local Claude state
 .claude/
