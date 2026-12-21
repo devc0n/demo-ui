@@ -1,0 +1,56 @@
+/*
+ * Textarea Atom styles — shadcn-inspired, expressed exclusively through
+ * Design tokens (ADR 0001). The field's geometry (radius, padding, font
+ * size, minimum height) comes from the Component tier, which defaults to
+ * the Semantic tier — so both Themes work with zero component-specific
+ * rules, and retuning touches tokens alone. The surface pair, border and
+ * focus ring follow the library's Semantic roles; hairline geometry (the
+ * 1px border, the 2px focus ring and its offset) is the codified
+ * structural exception (ADR 0001). The label rides above the field at the
+ * shadcn label size and weight.
+ */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2); /* label-field spacing, the Button gap precedent */
+}
+
+.lib-textarea-label {
+  font-size: var(--lib-textarea-label-font-size);
+  font-weight: var(--lib-textarea-label-font-weight);
+  color: var(--foreground);
+}
+
+.lib-textarea {
+  box-sizing: border-box;
+  border: 1px solid var(--input);
+  border-radius: var(--lib-textarea-radius);
+  min-height: var(--lib-textarea-min-height);
+  padding-inline: var(--lib-textarea-padding-inline);
+  padding-block: var(--lib-textarea-padding-block);
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: var(--lib-textarea-font-size);
+}
+
+/* Placeholder text de-emphasises onto the muted-foreground role (audited
+ * at WCAG AA against the --background surface in both Themes). */
+.lib-textarea::placeholder {
+  color: var(--muted-foreground);
+}
+
+/* Focus: the 2px ring / 2px offset pattern from the Semantic --ring role —
+ * the same pattern Button, Link and the Accordion header use. */
+.lib-textarea:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Disabled — Button's muted pair for the de-emphasised state, non-interactive
+ * via the rendered disabled attribute. */
+.lib-textarea:disabled {
+  background-color: var(--muted);
+  color: var(--muted-foreground);
+}
