@@ -137,4 +137,33 @@ export class ApiTransport {
     }
     return new ApiTransportError(failures);
   }
+
+  // --- article domain (ticket 08): appended at the END of the class, never
+  // reordered — the sibling tickets grow this file in parallel and only
+  // appends can merge cleanly.
+
+  /**
+   * Read one Article by its slug. The response envelope wraps the Article
+   * (the generated types do not carry the wrapper), and the author arrives
+   * as the nested Profile — Articles name their author as a Profile, never
+   * as a User (glossary).
+   */
+  async getArticle(slug: string): Promise<components['schemas']['Article']> {
+    const envelope: operations['GetArticle']['responses']['200']['content']['application/json'] =
+      await this.get(`${API_BASE_URL}/articles/${slug}`);
+    return envelope.article;
+  }
+
+  /**
+   * GET and unwrap: the read-side counterpart of post(). A failed request
+   * leaves through the same one door — an ApiTransportError with the
+   * failures mapped from the API's error envelope.
+   */
+  private async get<TEnvelope>(url: string): Promise<TEnvelope> {
+    try {
+      return await firstValueFrom(this.http.get<TEnvelope>(url, this.authOptions()));
+    } catch (error) {
+      throw this.mappedFailure(error);
+    }
+  }
 }

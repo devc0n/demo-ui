@@ -227,3 +227,99 @@ describe('ApiTransport', () => {
     expect((thrown as Error).message).toBe('the socket said nothing');
   });
 });
+
+/**
+ * The transport's GET side of the fake: records the URL and headers it sent
+ * and replays a canned response — the article domain reads, the auth domain
+ * writes, and this file's original fake only ever wrote.
+ */
+class FakeGetHttpClient {
+  /** What the transport actually put on the wire, as the fake saw it. */
+  readonly sent: { url: string; headers: { Authorization: string } | undefined }[] = [];
+  response: Observable<unknown> = of(null);
+
+  get<T>(url: string, options?: { headers?: { Authorization: string } }): Observable<T> {
+    this.sent.push({ url, headers: options?.headers });
+    return this.response as Observable<T>;
+  }
+}
+
+// Contract-typed fixture (ADR 0002): the Article the article domain reads is
+// the contract's exact full shape — body included (the list shape carries
+// none), author carried as the nested Profile.
+const articleFixture: components['schemas']['Article'] = {
+  slug: 'how-to-npm',
+  title: 'How to npm',
+  description: 'Everything about publishing packages.',
+  body: '# How to npm\n\nPublish with `npm publish`.',
+  tagList: ['npm'],
+  createdAt: '2026-12-20T09:00:00.000Z',
+  updatedAt: '2026-12-20T09:00:00.000Z',
+  favorited: false,
+  favoritesCount: 3,
+  author: { username: 'jake', bio: null, image: null, following: false },
+};
+
+describe('ApiTransport — article domain (ticket 08)', () => {
+  let fake: FakeGetHttpClient;
+  let transport: ApiTransport;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    fake = new FakeGetHttpClient();
+    await TestBed.configureTestingModule({
+      providers: [{ provide: HttpClient, useValue: fake }],
+    }).compileComponents();
+    transport = TestBed.inject(ApiTransport);
+  });
+
+  /** The single request the transport sent, or a loud failure. */
+  function onlyRequest(): { url: string; headers: { Authorization: string } | undefined } {
+    const [request] = fake.sent;
+    if (request === undefined) {
+      throw new Error('The transport sent no request');
+    }
+    return request;
+  }
+
+  it('fetches the Article by slug and unwraps the envelope', async () => {
+    fake.response = of({ article: articleFixture });
+    const article = await transport.getArticle('how-to-npm');
+    // The generated types do not carry the wrapper: the transport unwraps it.
+    expect(article).toEqual(articleFixture);
+    const request = onlyRequest();
+    expect(request.url).toBe('https://api.realworld.show/api/articles/how-to-npm');
+    // Signed out: there is no token to inject, and none may be invented.
+    expect(request.headers?.Authorization).toBeUndefined();
+  });
+
+  it('carries the session token on the article read once signed in', async () => {
+    // The same one typed door signs every request out: the token rides the
+    // GET exactly as it rides the POSTs (opaque, `Token`, never `Bearer`).
+    TestBed.inject(SessionService).signIn(userFixture);
+    fake.response = of({ article: articleFixture });
+    await transport.getArticle('how-to-npm');
+    expect(onlyRequest().headers?.Authorization).toBe(`Token ${userFixture.token}`);
+  });
+
+  it('rejects a missing Article through the same error door', async () => {
+    fake.response = throwError(
+      () =>
+        new HttpErrorResponse({
+          status: 404,
+          statusText: 'Not Found',
+          error: { errors: { resource: ['not found'] } },
+        }),
+    );
+    const error = await transport.getArticle('no-such-article').then(
+      () => null,
+      (thrown: unknown) => thrown,
+    );
+    if (!(error instanceof ApiTransportError)) {
+      throw new Error(
+        `The transport did not reject with an ApiTransportError (got ${String(error)})`,
+      );
+    }
+    expect(error.failures).toEqual([{ field: null, message: 'not found' }]);
+  });
+});
