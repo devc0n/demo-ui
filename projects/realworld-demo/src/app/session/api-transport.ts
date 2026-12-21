@@ -8,6 +8,7 @@ import { SessionService } from './session';
 type User = components['schemas']['User'];
 type NewUser = components['schemas']['NewUser'];
 type LoginUser = components['schemas']['LoginUser'];
+type UpdateUser = components['schemas']['UpdateUser'];
 type GenericErrorModel = components['schemas']['GenericErrorModel'];
 
 /** The one base URL every request travels to: the RealWorld hosted API. */
@@ -136,5 +137,55 @@ export class ApiTransport {
       });
     }
     return new ApiTransportError(failures);
+  }
+
+  // --- account domain (ticket 12: the settings screen) ---
+
+  /**
+   * Read the canonical account: GET /user, the envelope unwrapped to the
+   * User. The settings screen starts from this — the stored session may
+   * predate what the API holds (glossary: User).
+   */
+  async getCurrentUser(): Promise<User> {
+    const envelope: operations['GetCurrentUser']['responses']['200']['content']['application/json'] =
+      await this.get(`${API_BASE_URL}/user`);
+    return envelope.user;
+  }
+
+  /**
+   * Update the account: PUT /user with the UpdateUser changes (the contract
+   * types every field optional — at least one is required). The response's
+   * canonical User is what the session stores, so the change is reflected
+   * everywhere the session is read.
+   */
+  async updateUser(changes: UpdateUser): Promise<User> {
+    const envelope: operations['UpdateCurrentUser']['responses']['200']['content']['application/json'] =
+      await this.put(`${API_BASE_URL}/user`, { user: changes });
+    return envelope.user;
+  }
+
+  /**
+   * GET and unwrap: the read half of the boundary, mirroring `post` —
+   * token injection, error mapping, and nothing else. Callers never see
+   * the HTTP shape.
+   */
+  private async get<TEnvelope>(url: string): Promise<TEnvelope> {
+    try {
+      return await firstValueFrom(this.http.get<TEnvelope>(url, this.authOptions()));
+    } catch (error) {
+      throw this.mappedFailure(error);
+    }
+  }
+
+  /**
+   * PUT and unwrap: the update half of the boundary, mirroring `post` —
+   * envelope body, token injection, error mapping.
+   */
+  private async put<TEnvelope>(url: string, body: unknown): Promise<TEnvelope> {
+    try {
+      return await firstValueFrom(this.http.put<TEnvelope>(url, body, this.authOptions()));
+    } catch (error) {
+      throw this.mappedFailure(error);
+    }
   }
 }
