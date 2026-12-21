@@ -14,13 +14,15 @@ export type IconName =
   | 'search'
   | 'arrow-right'
   | 'triangle-alert'
-  | 'external-link';
+  | 'external-link'
+  | 'sun'
+  | 'moon';
 
 /**
  * Hand-rolled lucide-style stroke geometry: 24×24 viewBox, stroke-only
  * paths, no external icon dependency. Every icon is a list of path `d`
- * strings; search's circle is written as two semicircular arcs so the
- * whole set shares one shape.
+ * strings; the circular glyphs (search, sun) are written as two
+ * semicircular arcs so the whole set shares one shape.
  */
 const ICON_GEOMETRY: Record<IconName, readonly string[]> = {
   'chevron-down': ['M6 9l6 6 6-6'],
@@ -33,6 +35,22 @@ const ICON_GEOMETRY: Record<IconName, readonly string[]> = {
   'arrow-right': ['M5 12h14', 'm12 5 7 7-7 7'],
   'triangle-alert': ['M12 4l9 15H3Z', 'M12 9v4', 'M12 16h.01'],
   'external-link': ['M21 12v9H3V3h9', 'M15 3h6v6', 'm10 14 11-11'],
+  // The Theme toggle's two glyphs (ticket 03): lucide's sun/moon, with the
+  // sun's circle transcribed as arcs — the same shape search already uses.
+  sun: [
+    'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8Z',
+    'M12 2v2',
+    'M12 20v2',
+    'm4.93 4.93 1.41 1.41',
+    'm17.66 17.66 1.41 1.41',
+    'M2 12h2',
+    'M20 12h2',
+    'm6.34 17.66-1.41 1.41',
+    'm19.07 4.93-1.41 1.41',
+  ],
+  moon: [
+    'M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401',
+  ],
 };
 
 /**
