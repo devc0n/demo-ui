@@ -1,7 +1,7 @@
 ---
 title: 03 — App shell: header navigation and Theme toggle
 labels: [ready-for-agent]
-status: open
+status: closed
 created: 2026-12-20
 ---
 
