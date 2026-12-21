@@ -1,0 +1,44 @@
+/*
+ * Input Atom styles — Button's medium geometry on a text field, expressed
+ * exclusively through Design tokens (ADR 0001). The field has no variants,
+ * so its colors come from the Semantic tier directly (border --input, text
+ * --foreground, placeholder --muted-foreground, focus ring --ring) and both
+ * Themes work with zero component-specific dark-mode rules. Hairline
+ * geometry — the 1px border, the 2px focus ring and its offset — is the
+ * codified structural exception to tokens-only styling, the same pattern
+ * surfaces.css codifies for Button and Link.
+ *
+ * Contrast (hand-audited, WCAG AA, both Themes): value text 21:1 light /
+ * 18.96:1 dark; placeholder (normal-size text, unlike Button's disabled
+ * state which WCAG exempts) 5.51:1 light / 7.63:1 dark; the focus ring
+ * clears WCAG 1.4.11's 3:1 at 4.73:1 light / 7.63:1 dark. The 1px border
+ * reuses the --input pairing Button's and Link's outline variants already
+ * ship — an audited precedent, not a new pairing; the required non-text
+ * indicator is the focus ring, which passes.
+ */
+
+.lib-input {
+  box-sizing: border-box;
+  width: var(--lib-input-width);
+  height: var(--lib-input-height);
+  padding-inline: var(--lib-input-padding-inline);
+  border: 1px solid var(--input); /* hairline: the codified exception */
+  border-radius: var(--lib-input-radius);
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: inherit; /* form controls default to the UA font otherwise */
+  font-size: var(--lib-input-font-size);
+}
+
+/* Placeholder: the muted pair. Audited at WCAG AA as normal-size text in
+ * both Themes (see the header comment). */
+.lib-input::placeholder {
+  color: var(--muted-foreground);
+}
+
+/* Focus: the 2px ring / 2px offset pattern surfaces.css codifies for
+ * Button and Link, on the Semantic --ring role. */
+.lib-input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}

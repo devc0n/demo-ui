@@ -1,7 +1,7 @@
 ---
 title: 05 — Add a Textarea atom to the library
 labels: [ready-for-agent]
-status: open
+status: closed
 created: 2026-12-20
 ---
 

@@ -1,0 +1,14 @@
+// Typechecks the contract artifacts under the workspace's strict settings.
+//
+// skipLibCheck is deliberately OFF here: contracts/api.d.ts is a declaration
+// file, and the root tsconfig's skipLibCheck: true would make tsc skip it
+// entirely — the acceptance criterion is that the generated types compile
+// under the workspace's strict settings, so they must actually be checked.
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": [],
+    "skipLibCheck": false
+  },
+  "include": ["*.ts"]
+}
