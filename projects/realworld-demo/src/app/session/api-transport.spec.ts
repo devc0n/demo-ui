@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError, type Observable } from 'rxjs';
-import type { components } from '../../../../../contracts/api';
+import type { components, operations } from '../../../../../contracts/api';
 import { ApiTransport, ApiTransportError, type ApiFailure } from './api-transport';
 import { SessionService } from './session';
 
@@ -36,6 +36,29 @@ const updatedUserFixture: components['schemas']['User'] = {
   image: 'https://example.com/jake.png',
 };
 
+// The list shape is narrower than the schema's Article (no `body` per item);
+// deriving from the operation keeps the fixture honest about that delta
+// (the pattern contracts/api-consumer.ts records).
+type ArticleListResponse =
+  operations['GetArticles']['responses']['200']['content']['application/json'];
+
+const articleListFixture: ArticleListResponse = {
+  articles: [
+    {
+      slug: 'how-to-opinate-a-polar-bear',
+      title: 'How to opinate a polar bear',
+      description: 'A fun quest for the whole family.',
+      tagList: ['opinating', 'polarbears'],
+      createdAt: '2026-12-21T10:00:00.000Z',
+      updatedAt: '2026-12-21T10:00:00.000Z',
+      favorited: false,
+      favoritesCount: 0,
+      author: { username: 'jake', bio: null, image: null, following: false },
+    },
+  ],
+  articlesCount: 1,
+};
+
 /** What the transport actually put on the wire, as the fake saw it. */
 interface SentRequest {
   url: string;
@@ -67,6 +90,7 @@ class FakeHttpClient {
   }
 
   get<T>(url: string, options?: { headers?: { Authorization: string } }): Observable<T> {
+    // A GET travels without a body; the record keeps one shape for both verbs.
     this.sent.push({ url, body: undefined, headers: options?.headers });
     return this.response as Observable<T>;
   }
@@ -86,9 +110,7 @@ class FakeHttpClient {
  * a transport that resolved, or rejected with something else, is a broken
  * boundary and must not pass silently.
  */
-async function rejectedWithTransportError(
-  promise: Promise<components['schemas']['User']>,
-): Promise<ApiTransportError> {
+async function rejectedWithTransportError<T>(promise: Promise<T>): Promise<ApiTransportError> {
   const thrown = await promise.then(
     () => null,
     (error: unknown) => error,
@@ -249,6 +271,61 @@ describe('ApiTransport', () => {
     );
     expect(thrown).toBeInstanceOf(Error);
     expect((thrown as Error).message).toBe('the socket said nothing');
+  });
+
+  // --- feed domain (ticket 07) ---
+
+  it('lists a page of Articles with the pagination parameters on the wire', async () => {
+    fake.response = of(articleListFixture);
+    const page = await transport.listArticles({ offset: 0, limit: 20 });
+    // The envelope is the payload itself — no wrapper to unwrap.
+    expect(page).toEqual(articleListFixture);
+    const request = onlyRequest();
+    expect(request.url).toBe('https://api.realworld.show/api/articles?offset=0&limit=20');
+    // Signed out: the global list travels without a token, and none is invented.
+    expect(request.headers?.Authorization).toBeUndefined();
+  });
+
+  it('carries the Tag filter on the list query', async () => {
+    fake.response = of(articleListFixture);
+    await transport.listArticles({ tag: 'polarbears', offset: 10, limit: 20 });
+    expect(onlyRequest().url).toBe(
+      'https://api.realworld.show/api/articles?offset=10&limit=20&tag=polarbears',
+    );
+  });
+
+  it('lists the personal Feed from the feed endpoint, with the session token', async () => {
+    // The Feed endpoint requires the session (glossary: Feed): the token the
+    // transport injects is the same opaque `Token` scheme as everywhere else.
+    TestBed.inject(SessionService).signIn(userFixture);
+    fake.response = of(articleListFixture);
+    const page = await transport.listFeed({ offset: 20, limit: 20 });
+    expect(page).toEqual(articleListFixture);
+    const request = onlyRequest();
+    expect(request.url).toBe('https://api.realworld.show/api/articles/feed?offset=20&limit=20');
+    expect(request.headers?.Authorization).toBe(`Token ${userFixture.token}`);
+  });
+
+  it('lists the available Tags', async () => {
+    fake.response = of({ tags: ['opinating', 'polarbears'] });
+    const tags = await transport.listTags();
+    expect(tags).toEqual(['opinating', 'polarbears']);
+    expect(onlyRequest().url).toBe('https://api.realworld.show/api/tags');
+  });
+
+  it('maps a failed list request the same way as any other call', async () => {
+    fake.response = throwError(
+      () =>
+        new HttpErrorResponse({
+          status: 422,
+          statusText: 'Unprocessable Entity',
+          error: { errors: { tag: ['is invalid'] } },
+        }),
+    );
+    const error = await rejectedWithTransportError(
+      transport.listArticles({ offset: 0, limit: 20 }),
+    );
+    expect(error.failures).toEqual([{ field: null, message: 'is invalid' }]);
   });
 
   // --- account domain (ticket 12: the settings screen) ---

@@ -139,6 +139,60 @@ export class ApiTransport {
     return new ApiTransportError(failures);
   }
 
+  // --- feed domain (ticket 07): Article lists, the personal Feed and Tags ---
+
+  /**
+   * One page of the global Article list. The Tag filter rides the query when
+   * there is one; the pagination pair always travels, so the page size is
+   * explicit on the wire rather than the API's default.
+   */
+  async listArticles(query: ArticleListQuery): Promise<ArticleListResponse> {
+    return this.get(`${API_BASE_URL}/articles${this.listQuery(query)}`);
+  }
+
+  /**
+   * One page of the personal Feed (glossary: Feed) — the Articles of the
+   * Profiles the signed-in User follows. The endpoint takes the pagination
+   * pair and no filters.
+   */
+  async listFeed(query: FeedQuery): Promise<ArticleListResponse> {
+    return this.get(`${API_BASE_URL}/articles/feed${this.listQuery(query)}`);
+  }
+
+  /** The available Tags, as the tags endpoint reports them. */
+  async listTags(): Promise<string[]> {
+    const envelope: TagsResponse = await this.get(`${API_BASE_URL}/tags`);
+    return envelope.tags;
+  }
+
+  /**
+   * GET and unwrap: the read companion to post(). Same auth injection, same
+   * error mapping — a failed read leaves this method as an ApiTransportError
+   * exactly like a failed write.
+   */
+  private async get<TEnvelope>(url: string): Promise<TEnvelope> {
+    try {
+      return await firstValueFrom(this.http.get<TEnvelope>(url, this.authOptions()));
+    } catch (error) {
+      throw this.mappedFailure(error);
+    }
+  }
+
+  /**
+   * Serialize a list query onto the wire. Offset and limit always travel —
+   * the page size stays explicit — and the Tag filter travels only when the
+   * screen set one.
+   */
+  private listQuery(query: ArticleListQuery): string {
+    const params = new URLSearchParams();
+    params.set('offset', String(query.offset));
+    params.set('limit', String(query.limit));
+    if (query.tag !== undefined) {
+      params.set('tag', query.tag);
+    }
+    return `?${params.toString()}`;
+  }
+
   // --- account domain (ticket 12: the settings screen) ---
 
   /**
@@ -165,19 +219,6 @@ export class ApiTransport {
   }
 
   /**
-   * GET and unwrap: the read half of the boundary, mirroring `post` —
-   * token injection, error mapping, and nothing else. Callers never see
-   * the HTTP shape.
-   */
-  private async get<TEnvelope>(url: string): Promise<TEnvelope> {
-    try {
-      return await firstValueFrom(this.http.get<TEnvelope>(url, this.authOptions()));
-    } catch (error) {
-      throw this.mappedFailure(error);
-    }
-  }
-
-  /**
    * PUT and unwrap: the update half of the boundary, mirroring `post` —
    * envelope body, token injection, error mapping.
    */
@@ -189,3 +230,27 @@ export class ApiTransport {
     }
   }
 }
+
+/**
+ * One page of the Article list. The list-item shape is NARROWER than the
+ * schema's Article — the contract's MultipleArticlesResponse carries no
+ * `body` per item — so it is derived from the operation, not the schema
+ * (the delta contracts/api-consumer.ts records).
+ */
+export type ArticleListResponse =
+  operations['GetArticles']['responses']['200']['content']['application/json'];
+
+/** The list query: the Tag filter and the pagination pair. */
+export type ArticleListQuery = Pick<
+  NonNullable<operations['GetArticles']['parameters']['query']>,
+  'tag' | 'offset' | 'limit'
+>;
+
+/** The Feed query: the pagination pair — the Feed endpoint takes no filters. */
+export type FeedQuery = Pick<
+  NonNullable<operations['GetArticlesFeed']['parameters']['query']>,
+  'offset' | 'limit'
+>;
+
+/** The tags response, derived from the operation like every other payload. */
+type TagsResponse = operations['GetTags']['responses']['200']['content']['application/json'];
