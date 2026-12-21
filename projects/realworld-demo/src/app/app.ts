@@ -1,6 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { Link } from 'demo-ui';
+import { ThemeToggle, type Theme } from './theme-toggle/theme-toggle';
 
 /**
  * The application shell (ticket 03): the persistent chrome every screen
@@ -16,13 +17,18 @@ import { Link } from 'demo-ui';
  * ctrl/shift/alt/meta) pass through untouched: the browser's
  * open-in-new-tab behaviour on href stays intact, mirroring RouterLink's
  * own modifier-key passthrough.
+ *
+ * The shell also owns the page's Theme: its Theme signal lands on the
+ * wrapper as data-theme="dark" (or is removed for light), the switch the
+ * library's Semantic tier already styles — every component re-skins
+ * instantly, and the app needs no second dark stylesheet.
  */
 @Component({
   selector: 'rw-root',
-  imports: [RouterOutlet, Link],
+  imports: [RouterOutlet, Link, ThemeToggle],
   styleUrl: './app.css',
   template: `
-    <div class="rw-shell">
+    <div class="rw-shell" [attr.data-theme]="themeAttr()">
       <header class="rw-header">
         <nav class="rw-nav">
           <lib-link href="/" variant="ghost" (click)="navigateTo($event, '/')">Home</lib-link>
@@ -32,6 +38,7 @@ import { Link } from 'demo-ui';
           <lib-link href="/register" variant="ghost" (click)="navigateTo($event, '/register')"
             >Sign up</lib-link
           >
+          <rw-theme-toggle [(theme)]="theme" />
         </nav>
       </header>
       <main>
@@ -42,6 +49,16 @@ import { Link } from 'demo-ui';
 })
 export class App {
   private readonly router = inject(Router);
+
+  /** The page's Theme; the toggle in the header owns neither state nor copy. */
+  readonly theme = signal<Theme>('light');
+
+  /**
+   * The wrapper's Theme attribute, straight from the Theme value: dark
+   * activates the Semantic tier's overrides, light removes the attribute
+   * entirely. No translation table — the value mirrors the selector.
+   */
+  protected readonly themeAttr = computed(() => (this.theme() === 'dark' ? 'dark' : null));
 
   /**
    * SPA navigation for the header links: the anchor's native navigation is

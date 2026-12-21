@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { axe } from 'vitest-axe';
 import { App } from './app';
 import { appConfig } from './app.config';
 
@@ -12,7 +13,9 @@ import { appConfig } from './app.config';
  * Navigation is asserted through observable state only — router.url and the
  * rendered screens, never internal calls: header links navigate SPA-style
  * inside the persistent shell, and modified clicks stay with the browser's
- * href behaviour. The screens' own rendering (library components, glossary
+ * href behaviour. Theme is asserted through the DOM attribute too: the
+ * toggle flips data-theme on the wrapper, the one signal the Semantic tier
+ * reads. The screens' own rendering (library components, glossary
  * vocabulary, axe) is asserted in their colocated specs; the shell-level axe
  * assertion lives here.
  */
@@ -43,6 +46,26 @@ describe('App', () => {
       throw new Error(`The header navigation renders no anchor for "${href}"`);
     }
     return anchor;
+  }
+
+  /** The shell's Theme toggle button, or a loud failure. */
+  function themeToggle(fixture: ComponentFixture<App>): HTMLButtonElement {
+    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      'rw-theme-toggle button',
+    );
+    if (button === null) {
+      throw new Error('The shell renders no Theme toggle button');
+    }
+    return button;
+  }
+
+  /** The shell wrapper carrying the Theme attribute, or a loud failure. */
+  function shellWrapper(fixture: ComponentFixture<App>): HTMLElement {
+    const wrapper = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.rw-shell');
+    if (wrapper === null) {
+      throw new Error('The shell renders no wrapper element');
+    }
+    return wrapper;
   }
 
   it('boots the placeholder screen at the root route', async () => {
@@ -108,5 +131,32 @@ describe('App', () => {
       false,
     ]);
     expect(router.url).toBe('/');
+  });
+
+  it('starts in light: the wrapper carries no Theme attribute', async () => {
+    const fixture = await createBootedShell();
+    expect(shellWrapper(fixture).getAttribute('data-theme')).toBeNull();
+  });
+
+  it('flips the wrapper to dark on toggle, and back to light on the next', async () => {
+    const fixture = await createBootedShell();
+    const wrapper = shellWrapper(fixture);
+
+    themeToggle(fixture).dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true }),
+    );
+    await fixture.whenStable();
+    expect(wrapper.getAttribute('data-theme')).toBe('dark');
+
+    themeToggle(fixture).dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true }),
+    );
+    await fixture.whenStable();
+    expect(wrapper.getAttribute('data-theme')).toBeNull();
+  });
+
+  it('has no axe violations', async () => {
+    const fixture = await createBootedShell();
+    expect(await axe(fixture.nativeElement as HTMLElement)).toHaveNoViolations();
   });
 });
