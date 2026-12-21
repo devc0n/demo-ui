@@ -15,7 +15,7 @@ import { Icon as IconFromPublicApi } from '../../../public-api';
 class IconConsumer {}
 
 /**
- * The ten-icon set — this spec's independent record of what each icon
+ * The twelve-icon set — this spec's independent record of what each icon
  * should render, so a geometry change cannot slip through unreviewed.
  */
 const ICON_NAMES: IconName[] = [
@@ -29,6 +29,8 @@ const ICON_NAMES: IconName[] = [
   'arrow-right',
   'triangle-alert',
   'external-link',
+  'sun',
+  'moon',
 ];
 
 const EXPECTED_GEOMETRY: Record<IconName, readonly string[]> = {
@@ -42,6 +44,22 @@ const EXPECTED_GEOMETRY: Record<IconName, readonly string[]> = {
   'arrow-right': ['M5 12h14', 'm12 5 7 7-7 7'],
   'triangle-alert': ['M12 4l9 15H3Z', 'M12 9v4', 'M12 16h.01'],
   'external-link': ['M21 12v9H3V3h9', 'M15 3h6v6', 'm10 14 11-11'],
+  // The Theme toggle's glyphs (ticket 03): lucide's sun/moon, hand-transcribed
+  // — the sun's circle as two semicircular arcs, the same shape search uses.
+  sun: [
+    'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8Z',
+    'M12 2v2',
+    'M12 20v2',
+    'm4.93 4.93 1.41 1.41',
+    'm17.66 17.66 1.41 1.41',
+    'M2 12h2',
+    'M20 12h2',
+    'm6.34 17.66-1.41 1.41',
+    'm19.07 4.93-1.41 1.41',
+  ],
+  moon: [
+    'M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401',
+  ],
 };
 
 describe('Icon', () => {
