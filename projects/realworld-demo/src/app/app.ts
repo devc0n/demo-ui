@@ -2,12 +2,18 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { Link } from 'demo-ui';
 import { ThemeToggle, type Theme } from './theme-toggle/theme-toggle';
+import { SessionService } from './session/session';
 
 /**
  * The application shell (ticket 03): the persistent chrome every screen
- * shares — header navigation over home, sign in and sign up — around the
- * router outlet. The shell never unmounts as routes change; screens swap
- * inside the outlet.
+ * shares — header navigation around the router outlet. The shell never
+ * unmounts as routes change; screens swap inside the outlet.
+ *
+ * The navigation is session-aware (ticket 06): a signed-out visitor is
+ * offered Sign in and Sign up; a signed-in visitor is offered Settings.
+ * The session — the one door to the stored User — is the shell's only
+ * source of truth, so the header re-renders the moment a screen signs the
+ * visitor in.
  *
  * Navigation stays inside the app: the library's Link is href-only by
  * design (the library spec's Out of Scope bars router-aware links), so the
@@ -32,12 +38,18 @@ import { ThemeToggle, type Theme } from './theme-toggle/theme-toggle';
       <header class="rw-header">
         <nav class="rw-nav">
           <lib-link href="/" variant="ghost" (click)="navigateTo($event, '/')">Home</lib-link>
-          <lib-link href="/login" variant="ghost" (click)="navigateTo($event, '/login')"
-            >Sign in</lib-link
-          >
-          <lib-link href="/register" variant="ghost" (click)="navigateTo($event, '/register')"
-            >Sign up</lib-link
-          >
+          @if (signedOut()) {
+            <lib-link href="/login" variant="ghost" (click)="navigateTo($event, '/login')"
+              >Sign in</lib-link
+            >
+            <lib-link href="/register" variant="ghost" (click)="navigateTo($event, '/register')"
+              >Sign up</lib-link
+            >
+          } @else {
+            <lib-link href="/settings" variant="ghost" (click)="navigateTo($event, '/settings')"
+              >Settings</lib-link
+            >
+          }
           <rw-theme-toggle [(theme)]="theme" />
         </nav>
       </header>
@@ -49,9 +61,17 @@ import { ThemeToggle, type Theme } from './theme-toggle/theme-toggle';
 })
 export class App {
   private readonly router = inject(Router);
+  private readonly session = inject(SessionService);
 
   /** The page's Theme; the toggle in the header owns neither state nor copy. */
   readonly theme = signal<Theme>('light');
+
+  /**
+   * Whether no session exists — the shell's navigation reads this to offer
+   * Sign in / Sign up or Settings. Protected, not private: the template
+   * binds it (strictTemplates rejects private reads).
+   */
+  protected readonly signedOut = computed(() => this.session.user() === null);
 
   /**
    * The wrapper's Theme attribute, straight from the Theme value: dark

@@ -1,0 +1,140 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Service, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import type { components, operations } from '../../../../../contracts/api';
+
+import { SessionService } from './session';
+
+type User = components['schemas']['User'];
+type NewUser = components['schemas']['NewUser'];
+type LoginUser = components['schemas']['LoginUser'];
+type GenericErrorModel = components['schemas']['GenericErrorModel'];
+
+/** The one base URL every request travels to: the RealWorld hosted API. */
+const API_BASE_URL = 'https://api.realworld.show/api';
+
+/** The form fields an API failure can be pinned to. */
+type ApiFailureField = 'username' | 'email' | 'password';
+
+/**
+ * One failure the API reported, already mapped onto the field the visitor
+ * can fix: the form field it belongs to, or null when the failure belongs
+ * to the whole form. The message is the human sentence to show.
+ */
+export interface ApiFailure {
+  readonly field: ApiFailureField | null;
+  readonly message: string;
+}
+
+/** Maps an API error-envelope key onto the form field it names. */
+const FIELD_BY_ERROR_KEY: Record<string, ApiFailureField> = {
+  username: 'username',
+  email: 'email',
+  password: 'password',
+  // The login 401 blames the credential pair, not one field; the password
+  // is the half the visitor can correct.
+  credentials: 'password',
+};
+
+/**
+ * The failure the transport raises when the API rejects a request. The
+ * mapped failures ARE the payload — screens render them onto their fields,
+ * never this label — so the Error message stays a fixed, honest description.
+ */
+export class ApiTransportError extends Error {
+  constructor(readonly failures: readonly ApiFailure[]) {
+    super('The API rejected the request.');
+  }
+}
+
+/**
+ * The one typed HTTP boundary (ADR 0002): every call site — today the
+ * register and sign-in screens — speaks to the API through this transport
+ * and nowhere else. Nothing below it is hand-rolled: HttpClient carries the
+ * wire, and the generated contract types every body and response.
+ *
+ * Its three jobs, and the only places that do them: inject the session's
+ * token (opaque, sent as `Token <token>` — never `Bearer`, glossary: User),
+ * compose the envelope bodies the contract wraps payloads in (the generated
+ * types do not carry the wrappers), and map the API's error envelope onto
+ * field-bound failures, so no caller ever sees an HttpErrorResponse.
+ */
+@Service()
+export class ApiTransport {
+  private readonly http = inject(HttpClient);
+  private readonly session = inject(SessionService);
+
+  /**
+   * Register a new account. The returned User carries the fresh session
+   * token; a taken username or email rejects with an ApiTransportError
+   * pinned to the field that was taken.
+   */
+  async register(credentials: NewUser): Promise<User> {
+    const envelope: operations['CreateUser']['responses']['201']['content']['application/json'] =
+      await this.post(`${API_BASE_URL}/users`, { user: credentials });
+    return envelope.user;
+  }
+
+  /**
+   * Sign in with credentials. The returned User carries the session token;
+   * wrong credentials reject with an ApiTransportError pinned to the
+   * password field.
+   */
+  async signIn(credentials: LoginUser): Promise<User> {
+    const envelope: operations['Login']['responses']['200']['content']['application/json'] =
+      await this.post(`${API_BASE_URL}/users/login`, { user: credentials });
+    return envelope.user;
+  }
+
+  /**
+   * POST and unwrap: the only place HttpClient is called. A failed request
+   * leaves this method as an ApiTransportError (or, for failures that are
+   * not HTTP responses, the original error) — callers never see the HTTP
+   * shape themselves.
+   */
+  private async post<TEnvelope>(url: string, body: unknown): Promise<TEnvelope> {
+    try {
+      return await firstValueFrom(this.http.post<TEnvelope>(url, body, this.authOptions()));
+    } catch (error) {
+      throw this.mappedFailure(error);
+    }
+  }
+
+  /**
+   * The Authorization options: the session's token when there is one, and
+   * no header at all when signed out — a token is never invented.
+   */
+  private authOptions(): { headers?: { Authorization: string } } {
+    const token = this.session.user()?.token;
+    return token === undefined ? {} : { headers: { Authorization: `Token ${token}` } };
+  }
+
+  /**
+   * Map one failed request onto the failure the screens can render. The
+   * error envelope's keys become fields (FIELD_BY_ERROR_KEY), the API's
+   * own message becomes the sentence — except the login's credentials
+   * failure ("invalid"), which the visitor cannot act on and so is replaced
+   * with what they can: fix the password. An envelope without messages, or
+   * no envelope at all, still gets a voice: the status speaks.
+   */
+  private mappedFailure(error: unknown): Error {
+    if (!(error instanceof HttpErrorResponse)) {
+      return error instanceof Error ? error : new Error(String(error));
+    }
+    const body = error.error as GenericErrorModel | undefined;
+    const failures: ApiFailure[] = Object.entries(body?.errors ?? {}).map(([key, messages]) => ({
+      field: FIELD_BY_ERROR_KEY[key] ?? null,
+      message:
+        key === 'credentials'
+          ? 'Email or password is wrong.'
+          : (messages[0] ?? 'The service rejected the request.'),
+    }));
+    if (failures.length === 0) {
+      failures.push({
+        field: null,
+        message: `The service returned an error (status ${String(error.status)}).`,
+      });
+    }
+    return new ApiTransportError(failures);
+  }
+}

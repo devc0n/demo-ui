@@ -1,8 +1,19 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { axe } from 'vitest-axe';
+import type { components } from '../../../../contracts/api';
 import { App } from './app';
 import { appConfig } from './app.config';
+
+// Contract-typed fixture (ADR 0002): the stored session the shell boots
+// from is the contract's exact User shape — no invented fields.
+const userFixture: components['schemas']['User'] = {
+  email: 'jake@jake.jake',
+  token: 'token_0162c29ee88663f7d35d8cfa43bd8258',
+  username: 'jake',
+  bio: null,
+  image: null,
+};
 
 /**
  * Boot spec: proves the wiring `main.ts` relies on — the shell renders its
@@ -21,6 +32,9 @@ import { appConfig } from './app.config';
  */
 describe('App', () => {
   beforeEach(async () => {
+    // jsdom's localStorage is shared within this file: a session seeded by
+    // one test must never leak into the next boot.
+    localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [App],
       providers: appConfig.providers,
@@ -81,6 +95,32 @@ describe('App', () => {
     );
     expect(navLinks.map((link) => link.getAttribute('href'))).toEqual(['/', '/login', '/register']);
     expect(navLinks.map((link) => link.textContent.trim())).toEqual(['Home', 'Sign in', 'Sign up']);
+  });
+
+  it('while signed in, the header offers home and settings instead', async () => {
+    // A session stored by an earlier visit boots the app signed in — the
+    // same storage the session service reads, and the same switch the
+    // header navigation reads.
+    localStorage.setItem('rw-session', JSON.stringify(userFixture));
+    const fixture = await createBootedShell();
+    const navLinks = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('header nav a'),
+    );
+    expect(navLinks.map((link) => link.getAttribute('href'))).toEqual(['/', '/settings']);
+    expect(navLinks.map((link) => link.textContent.trim())).toEqual(['Home', 'Settings']);
+  });
+
+  it('turns an unauthenticated visitor away from settings to sign in', async () => {
+    // The real route table's guarded settings entry, exercised end to end:
+    // the router runs the guard, the guard redirects, the login screen lands.
+    const fixture = await createBootedShell();
+    await TestBed.inject(Router).navigateByUrl('/settings');
+    await fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toBe('/login');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('rw-login-screen h1')?.textContent,
+    ).toBe('Sign in');
   });
 
   it('navigates to sign in inside the shell, without a full page reload', async () => {
