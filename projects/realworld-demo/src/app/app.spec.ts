@@ -87,11 +87,14 @@ describe('App', () => {
     const fixture = await createBootedShell();
     const router = TestBed.inject(Router);
 
-    headerAnchor(fixture.nativeElement as HTMLElement, '/login').dispatchEvent(
-      new MouseEvent('click', { bubbles: true, cancelable: true }),
-    );
+    // The click itself must be prevented: an un-prevented anchor click is a
+    // full page reload that would tear the shell down, even though the
+    // Router also lands on /login either way.
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    headerAnchor(fixture.nativeElement as HTMLElement, '/login').dispatchEvent(click);
     await fixture.whenStable();
 
+    expect(click.defaultPrevented).toBe(true);
     expect(router.url).toBe('/login');
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('rw-login-screen h1')?.textContent,
@@ -99,6 +102,22 @@ describe('App', () => {
     // The shell is persistent: the header navigation survives the screen
     // swap (a full page reload would have torn it down).
     expect(headerAnchor(fixture.nativeElement as HTMLElement, '/')).toBeTruthy();
+  });
+
+  it('navigates to sign up through the lazy-loaded route', async () => {
+    const fixture = await createBootedShell();
+    const router = TestBed.inject(Router);
+
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    headerAnchor(fixture.nativeElement as HTMLElement, '/register').dispatchEvent(click);
+    await fixture.whenStable();
+
+    // The route table's register entry, its lazy component and the screen
+    // are all exercised here — any broken link in that chain fails loudly.
+    expect(router.url).toBe('/register');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('rw-register-screen h1')?.textContent,
+    ).toBe('Sign up');
   });
 
   it('passes modified clicks through to the browser instead of navigating', async () => {
@@ -135,6 +154,10 @@ describe('App', () => {
 
   it('starts in light: the wrapper carries no Theme attribute', async () => {
     const fixture = await createBootedShell();
+    // The Theme value itself, not just the attribute: the DOM cannot tell
+    // light from any other non-dark value, so the public signal is the only
+    // surface that pins the default.
+    expect(fixture.componentInstance.theme()).toBe('light');
     expect(shellWrapper(fixture).getAttribute('data-theme')).toBeNull();
   });
 
