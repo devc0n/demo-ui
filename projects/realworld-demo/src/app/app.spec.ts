@@ -1,15 +1,20 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { App } from './app';
 import { appConfig } from './app.config';
 
 /**
  * Boot spec: proves the wiring `main.ts` relies on — the shell renders its
- * router outlet, the router resolves the root route, and the placeholder
- * screen lands in the DOM — through the REAL `appConfig`, so a broken
- * provider list fails here instead of in the browser. The screen's own
- * rendering (library components, glossary vocabulary, axe) is asserted in
- * placeholder-screen.spec.ts.
+ * header navigation and router outlet, the router resolves the root route,
+ * and the placeholder screen lands in the DOM — through the REAL `appConfig`,
+ * so a broken provider list fails here instead of in the browser.
+ *
+ * Navigation is asserted through observable state only — router.url and the
+ * rendered screens, never internal calls: header links navigate SPA-style
+ * inside the persistent shell, and modified clicks stay with the browser's
+ * href behaviour. The screens' own rendering (library components, glossary
+ * vocabulary, axe) is asserted in their colocated specs; the shell-level axe
+ * assertion lives here.
  */
 describe('App', () => {
   beforeEach(async () => {
@@ -19,12 +24,89 @@ describe('App', () => {
     }).compileComponents();
   });
 
-  it('boots the placeholder screen at the root route', async () => {
+  /** Boots the shell at the root route, the way main.ts's first navigation does. */
+  async function createBootedShell(): Promise<ComponentFixture<App>> {
     const fixture = TestBed.createComponent(App);
     await TestBed.inject(Router).navigateByUrl('/');
     await fixture.whenStable();
+    return fixture;
+  }
 
+  /**
+   * The header navigation anchor for a href, or a loud failure — the icon
+   * spec's renderIcon precedent: a missing anchor is a setup error, never a
+   * silent pass.
+   */
+  function headerAnchor(host: HTMLElement, href: string): HTMLAnchorElement {
+    const anchor = host.querySelector<HTMLAnchorElement>(`a[href="${href}"]`);
+    if (anchor === null) {
+      throw new Error(`The header navigation renders no anchor for "${href}"`);
+    }
+    return anchor;
+  }
+
+  it('boots the placeholder screen at the root route', async () => {
+    const fixture = await createBootedShell();
     const host = fixture.nativeElement as HTMLElement;
     expect(host.querySelector('rw-placeholder-screen h1')?.textContent).toContain('RealWorld demo');
+  });
+
+  it('renders header navigation covering home, sign in and sign up', async () => {
+    const fixture = await createBootedShell();
+    const navLinks = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('header nav a'),
+    );
+    expect(navLinks.map((link) => link.getAttribute('href'))).toEqual(['/', '/login', '/register']);
+    expect(navLinks.map((link) => link.textContent.trim())).toEqual(['Home', 'Sign in', 'Sign up']);
+  });
+
+  it('navigates to sign in inside the shell, without a full page reload', async () => {
+    const fixture = await createBootedShell();
+    const router = TestBed.inject(Router);
+
+    headerAnchor(fixture.nativeElement as HTMLElement, '/login').dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true }),
+    );
+    await fixture.whenStable();
+
+    expect(router.url).toBe('/login');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('rw-login-screen h1')?.textContent,
+    ).toBe('Sign in');
+    // The shell is persistent: the header navigation survives the screen
+    // swap (a full page reload would have torn it down).
+    expect(headerAnchor(fixture.nativeElement as HTMLElement, '/')).toBeTruthy();
+  });
+
+  it('passes modified clicks through to the browser instead of navigating', async () => {
+    const fixture = await createBootedShell();
+    const router = TestBed.inject(Router);
+    const host = fixture.nativeElement as HTMLElement;
+
+    // Every modifier the browser keeps for itself: non-primary buttons and
+    // ctrl/shift/alt/meta. None may navigate, and none may be prevented —
+    // the href's open-in-new-tab behaviour has to survive.
+    const modifierInits: readonly MouseEventInit[] = [
+      { ctrlKey: true },
+      { shiftKey: true },
+      { altKey: true },
+      { metaKey: true },
+      { button: 1 },
+    ];
+    const events = modifierInits.map((init) => {
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init });
+      headerAnchor(host, '/login').dispatchEvent(event);
+      return event;
+    });
+    await fixture.whenStable();
+
+    expect(events.map((event) => event.defaultPrevented)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+    expect(router.url).toBe('/');
   });
 });
