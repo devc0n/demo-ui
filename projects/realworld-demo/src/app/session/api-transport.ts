@@ -9,6 +9,9 @@ type User = components['schemas']['User'];
 type NewUser = components['schemas']['NewUser'];
 type LoginUser = components['schemas']['LoginUser'];
 type GenericErrorModel = components['schemas']['GenericErrorModel'];
+type Article = components['schemas']['Article'];
+type NewArticle = components['schemas']['NewArticle'];
+type UpdateArticle = components['schemas']['UpdateArticle'];
 
 /** The one base URL every request travels to: the RealWorld hosted API. */
 const API_BASE_URL = 'https://api.realworld.show/api';
@@ -190,6 +193,54 @@ export class ApiTransport {
       params.set('tag', query.tag);
     }
     return `?${params.toString()}`;
+  }
+
+  // --- editor domain (ticket 10) ---
+  // Appended at the end of the class: the auth and feed domains above stay
+  // exactly as their tickets left them, and the editor's calls join below.
+
+  /**
+   * Bring one Article to the editor: the full Article — title, description,
+   * body and tags included — so the editor opens pre-filled and the author
+   * revises without retyping.
+   */
+  async getArticle(slug: string): Promise<Article> {
+    const envelope: operations['GetArticle']['responses']['200']['content']['application/json'] =
+      await this.get(`${API_BASE_URL}/articles/${slug}`);
+    return envelope.article;
+  }
+
+  /**
+   * Publish a new Article. The contract's envelope wraps the draft
+   * (`{ article: ... }` — the generated types do not carry the wrappers);
+   * the returned Article carries the API's own slug and stamps.
+   */
+  async createArticle(article: NewArticle): Promise<Article> {
+    const envelope: operations['CreateArticle']['responses']['201']['content']['application/json'] =
+      await this.post(`${API_BASE_URL}/articles`, { article });
+    return envelope.article;
+  }
+
+  /**
+   * Revise an existing Article: the slug names it on the wire, and the
+   * changes travel in the contract's envelope.
+   */
+  async updateArticle(slug: string, changes: UpdateArticle): Promise<Article> {
+    const envelope: operations['UpdateArticle']['responses']['200']['content']['application/json'] =
+      await this.put(`${API_BASE_URL}/articles/${slug}`, { article: changes });
+    return envelope.article;
+  }
+
+  /**
+   * PUT and unwrap: the same error mapping as post — a revision that the
+   * API rejects arrives as an ApiTransportError like every other failure.
+   */
+  private async put<TEnvelope>(url: string, body: unknown): Promise<TEnvelope> {
+    try {
+      return await firstValueFrom(this.http.put<TEnvelope>(url, body, this.authOptions()));
+    } catch (error) {
+      throw this.mappedFailure(error);
+    }
   }
 }
 

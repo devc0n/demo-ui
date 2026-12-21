@@ -6,9 +6,11 @@ import { authGuard } from './session/auth-guard';
  * feed — the Article list every visitor lands on; the sign-in and sign-up
  * routes (ticket 03) are what the shell's header navigation targets.
  * Settings is guarded by the session: only a signed-in visitor reaches it
- * (ticket 06), and the real settings screen lands with ticket 12.
- * RealWorld's canonical feature routes lazy-load their screens, keeping
- * this initial chunk small.
+ * (ticket 06), and the real settings screen lands with ticket 12. The
+ * editor (ticket 10) is guarded the same way: only a signed-in visitor
+ * writes or revises articles — at /editor a new article is written, at
+ * /editor/:slug an existing one is revised. RealWorld's canonical feature
+ * routes lazy-load their screens, keeping this initial chunk small.
  */
 export const routes: Routes = [
   {
@@ -27,5 +29,15 @@ export const routes: Routes = [
     path: 'settings',
     canActivate: [authGuard],
     loadComponent: () => import('./settings-screen/settings-screen').then((m) => m.SettingsScreen),
+  },
+  {
+    path: 'editor',
+    canActivate: [authGuard],
+    loadComponent: () => import('./editor-screen/editor-screen').then((m) => m.EditorScreen),
+  },
+  {
+    path: 'editor/:slug',
+    canActivate: [authGuard],
+    loadComponent: () => import('./editor-screen/editor-screen').then((m) => m.EditorScreen),
   },
 ];

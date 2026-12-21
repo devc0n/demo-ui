@@ -49,6 +49,26 @@ const articleListFixture: ArticleListResponse = {
   articlesCount: 1,
 };
 
+const articleFixture: components['schemas']['Article'] = {
+  slug: 'how-to-build-an-editor',
+  title: 'How to build an editor',
+  description: 'A field-by-field guide to the article editor.',
+  body: 'Every form starts with a model.',
+  tagList: ['editor', 'angular'],
+  createdAt: '2026-12-20T09:00:00.000Z',
+  updatedAt: '2026-12-20T09:00:00.000Z',
+  favorited: false,
+  favoritesCount: 0,
+  author: { username: 'jake', bio: null, image: null, following: false },
+};
+
+const newArticleFixture: components['schemas']['NewArticle'] = {
+  title: 'How to build an editor',
+  description: 'A field-by-field guide to the article editor.',
+  body: 'Every form starts with a model.',
+  tagList: ['editor', 'angular'],
+};
+
 /** What the transport actually put on the wire, as the fake saw it. */
 interface SentRequest {
   url: string;
@@ -71,6 +91,15 @@ class FakeHttpClient {
   }
 
   post<T>(
+    url: string,
+    body: unknown,
+    options?: { headers?: { Authorization: string } },
+  ): Observable<T> {
+    this.sent.push({ url, body, headers: options?.headers });
+    return this.response as Observable<T>;
+  }
+
+  put<T>(
     url: string,
     body: unknown,
     options?: { headers?: { Authorization: string } },
@@ -307,5 +336,59 @@ describe('ApiTransport', () => {
       transport.listArticles({ offset: 0, limit: 20 }),
     );
     expect(error.failures).toEqual([{ field: null, message: 'is invalid' }]);
+  });
+
+  // --- editor domain (ticket 10) ---
+
+  it('fetches one article by slug and returns the Article', async () => {
+    fake.response = of({ article: articleFixture });
+    const article = await transport.getArticle('how-to-build-an-editor');
+    expect(article).toEqual(articleFixture);
+    const request = onlyRequest();
+    expect(request.url).toBe('https://api.realworld.show/api/articles/how-to-build-an-editor');
+    // A plain GET carries no body.
+    expect(request.body).toBeUndefined();
+    // Signed out: there is no token to inject, and none may be invented.
+    expect(request.headers?.Authorization).toBeUndefined();
+  });
+
+  it('publishes a new article through the articles endpoint, carrying the session token', async () => {
+    // The token is opaque (glossary: User): publishing travels under `Token`,
+    // and the draft rides in the contract's envelope.
+    TestBed.inject(SessionService).signIn(userFixture);
+    fake.response = of({ article: articleFixture });
+    const article = await transport.createArticle(newArticleFixture);
+    expect(article).toEqual(articleFixture);
+    const request = onlyRequest();
+    expect(request.url).toBe('https://api.realworld.show/api/articles');
+    expect(request.body).toEqual({ article: newArticleFixture });
+    expect(request.headers?.Authorization).toBe(`Token ${userFixture.token}`);
+  });
+
+  it('revises the article under its slug with the envelope body', async () => {
+    const changes: components['schemas']['UpdateArticle'] = { title: 'A revised title' };
+    fake.response = of({ article: articleFixture });
+    const article = await transport.updateArticle('how-to-build-an-editor', changes);
+    expect(article).toEqual(articleFixture);
+    const request = onlyRequest();
+    expect(request.url).toBe('https://api.realworld.show/api/articles/how-to-build-an-editor');
+    expect(request.body).toEqual({ article: changes });
+  });
+
+  it('maps an article rejection onto a fieldless failure', async () => {
+    // An article's error keys are not sign-in form fields: the failure
+    // belongs to the whole request, and speaks without a field.
+    fake.response = throwError(
+      () =>
+        new HttpErrorResponse({
+          status: 403,
+          statusText: 'Forbidden',
+          error: { errors: { article: ['is forbidden'] } },
+        }),
+    );
+    const error = await rejectedWithTransportError(
+      transport.updateArticle('how-to-build-an-editor', { title: 'x' }),
+    );
+    expect(error.failures).toEqual([{ field: null, message: 'is forbidden' }]);
   });
 });

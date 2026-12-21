@@ -177,6 +177,38 @@ describe('App', () => {
     ).toBe('Sign in');
   });
 
+  it('turns an unauthenticated visitor away from both editor routes to sign in', async () => {
+    // The editor's two entries — the new-article route and the revise route
+    // — are guarded the same way: the router runs the guard, the guard
+    // redirects, the login screen lands.
+    const fixture = await createBootedShell();
+
+    await TestBed.inject(Router).navigateByUrl('/editor');
+    await fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/login');
+
+    await TestBed.inject(Router).navigateByUrl('/editor/how-to-build-an-editor');
+    await fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/login');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('rw-login-screen h1')?.textContent,
+    ).toBe('Sign in');
+  });
+
+  it('while signed in, the editor opens blank at the new-article route', async () => {
+    // The real route table's editor entry, lazy-loaded and guarded: a
+    // signed-in visitor lands on the blank create editor — and the create
+    // route brings no article to the API, so no request travels.
+    localStorage.setItem('rw-session', JSON.stringify(userFixture));
+    const fixture = await createBootedShell();
+    await TestBed.inject(Router).navigateByUrl('/editor');
+    await fixture.whenStable();
+
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('rw-editor-screen h1')?.textContent,
+    ).toBe('New article');
+  });
+
   it('navigates to sign in inside the shell, without a full page reload', async () => {
     const fixture = await createBootedShell();
     const router = TestBed.inject(Router);
