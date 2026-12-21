@@ -5,8 +5,9 @@ export default {
   mutate: [
     'projects/demo-ui/src/**/*.ts',
     // The app project (ticket 02) joins the mutation floor: its screens and
-    // shell are ordinary TypeScript sources, and their screen-level specs are
-    // the killers.
+    // shell are ordinary TypeScript sources, mutated like the library's. The
+    // boot and screen specs are their killers; the bootstrap glue (main.ts)
+    // has no test seam and reports as no-coverage, never a survivor.
     'projects/realworld-demo/src/**/*.ts',
     '!projects/demo-ui/src/**/*.spec.ts',
     // Stories are showcased by Storybook, not executed by vitest: mutations in
