@@ -1,9 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { axe } from 'vitest-axe';
-import type { components } from '../../../../contracts/api';
+import type { components, operations } from '../../../../contracts/api';
 import { App } from './app';
 import { appConfig } from './app.config';
+import { ApiTransport } from './session/api-transport';
 
 // Contract-typed fixture (ADR 0002): the stored session the shell boots
 // from is the contract's exact User shape — no invented fields.
@@ -15,11 +16,53 @@ const userFixture: components['schemas']['User'] = {
   image: null,
 };
 
+// The home screen's list payload (ADR 0002): the contract's own response
+// shape — the root boot replays it through the fake transport boundary.
+type ArticleListResponse =
+  operations['GetArticles']['responses']['200']['content']['application/json'];
+
+const homePageFixture: ArticleListResponse = {
+  articles: [
+    {
+      slug: 'how-to-opinate-a-polar-bear',
+      title: 'How to opinate a polar bear',
+      description: 'A fun quest for the whole family.',
+      tagList: ['opinating'],
+      createdAt: '2026-12-21T10:00:00.000Z',
+      updatedAt: '2026-12-21T10:00:00.000Z',
+      favorited: false,
+      favoritesCount: 0,
+      author: { username: 'jake', bio: null, image: null, following: false },
+    },
+  ],
+  articlesCount: 1,
+};
+
+/**
+ * The root boot's one fake — the transport boundary the lazy-loaded home
+ * screen travels. The boot replays one page of the global list and an empty
+ * Tag inventory; the `satisfies` at the injection site keeps the fake in
+ * lockstep with the transport's public surface.
+ */
+class BootTransport {
+  listArticles(): Promise<ArticleListResponse> {
+    return Promise.resolve(homePageFixture);
+  }
+  listFeed(): Promise<ArticleListResponse> {
+    return Promise.resolve(homePageFixture);
+  }
+  listTags(): Promise<string[]> {
+    return Promise.resolve([]);
+  }
+}
+
 /**
  * Boot spec: proves the wiring `main.ts` relies on — the shell renders its
  * header navigation and router outlet, the router resolves the root route,
- * and the placeholder screen lands in the DOM — through the REAL `appConfig`,
- * so a broken provider list fails here instead of in the browser.
+ * and the lazy-loaded home screen lands in the DOM — through the REAL
+ * `appConfig`, so a broken provider list fails here instead of in the
+ * browser. The home screen's transport boundary is the one fake: the boot
+ * replays a page of the global list through it.
  *
  * Navigation is asserted through observable state only — router.url and the
  * rendered screens, never internal calls: header links navigate SPA-style
@@ -31,13 +74,22 @@ const userFixture: components['schemas']['User'] = {
  * assertion lives here.
  */
 describe('App', () => {
+  let fake: BootTransport;
+
   beforeEach(async () => {
     // jsdom's localStorage is shared within this file: a session seeded by
     // one test must never leak into the next boot.
     localStorage.clear();
+    fake = new BootTransport();
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: appConfig.providers,
+      providers: [
+        ...appConfig.providers,
+        {
+          provide: ApiTransport,
+          useValue: fake satisfies Pick<ApiTransport, 'listArticles' | 'listFeed' | 'listTags'>,
+        },
+      ],
     }).compileComponents();
   });
 
@@ -82,10 +134,12 @@ describe('App', () => {
     return wrapper;
   }
 
-  it('boots the placeholder screen at the root route', async () => {
+  it('boots the home screen at the root route', async () => {
     const fixture = await createBootedShell();
     const host = fixture.nativeElement as HTMLElement;
-    expect(host.querySelector('rw-placeholder-screen h1')?.textContent).toContain('RealWorld demo');
+    // The lazy route resolved and the screen rendered: the root wiring, the
+    // route table's entry and the screen itself are all exercised here.
+    expect(host.querySelector('rw-home-screen h1')?.textContent).toBe('Conventions');
   });
 
   it('renders header navigation covering home, sign in and sign up', async () => {

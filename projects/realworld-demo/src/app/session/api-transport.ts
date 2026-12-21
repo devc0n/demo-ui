@@ -199,11 +199,8 @@ export class ApiTransport {
  * `body` per item — so it is derived from the operation, not the schema
  * (the delta contracts/api-consumer.ts records).
  */
-type ArticleListResponse =
+export type ArticleListResponse =
   operations['GetArticles']['responses']['200']['content']['application/json'];
-
-/** One list entry, per the operation's own shape. */
-export type ArticleListItem = ArticleListResponse['articles'][number];
 
 /** The list query: the Tag filter and the pagination pair. */
 export type ArticleListQuery = Pick<
