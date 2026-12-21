@@ -1,7 +1,7 @@
 ---
 title: 01 — Vendor the RealWorld OpenAPI contract
 labels: [ready-for-agent]
-status: open
+status: closed
 created: 2026-12-20
 ---
 
