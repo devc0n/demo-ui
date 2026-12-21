@@ -4,6 +4,8 @@ import { axe } from 'vitest-axe';
 import type { components } from '../../../../contracts/api';
 import { App } from './app';
 import { appConfig } from './app.config';
+import { ApiTransport } from './session/api-transport';
+import { SessionService } from './session/session';
 
 // Contract-typed fixture (ADR 0002): the stored session the shell boots
 // from is the contract's exact User shape — no invented fields.
@@ -108,6 +110,56 @@ describe('App', () => {
     );
     expect(navLinks.map((link) => link.getAttribute('href'))).toEqual(['/', '/settings']);
     expect(navLinks.map((link) => link.textContent.trim())).toEqual(['Home', 'Settings']);
+  });
+
+  it('logging out on the settings screen ends the session and flips the header nav', async () => {
+    // A session stored by an earlier visit boots the shell signed in, and the
+    // guarded settings entry lets the visitor through — the same storage and
+    // guard the app relies on.
+    localStorage.setItem('rw-session', JSON.stringify(userFixture));
+
+    // The settings screen reads the account on boot; jsdom has no API, so the
+    // transport is faked at its boundary (ticket 06's pattern). The read
+    // resolves the stored fixture; a logout never reaches the update.
+    TestBed.overrideProvider(ApiTransport, {
+      useValue: {
+        getCurrentUser: () => Promise.resolve(userFixture),
+        updateUser: () => {
+          throw new Error('A logout never reaches the account update.');
+        },
+      } satisfies Pick<ApiTransport, 'getCurrentUser' | 'updateUser'>,
+    });
+
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/settings');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+
+    // Signed in: the header offers Settings, and the settings screen is up.
+    expect(
+      Array.from(host.querySelectorAll('header nav a')).map((link) => link.getAttribute('href')),
+    ).toEqual(['/', '/settings']);
+    expect(host.querySelector('rw-settings-screen h1')?.textContent).toBe('Settings');
+
+    // The real settings screen's logout control.
+    const logoutButton = host.querySelector<HTMLButtonElement>('rw-settings-screen .logout button');
+    if (logoutButton === null) {
+      throw new Error('The settings screen renders no logout button');
+    }
+
+    logoutButton.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    // The session ended, the visitor landed on home, and the shell's
+    // navigation re-offered its signed-out links the moment it went null.
+    expect(TestBed.inject(SessionService).user()).toBeNull();
+    expect(localStorage.getItem('rw-session')).toBeNull();
+    expect(TestBed.inject(Router).url).toBe('/');
+    expect(
+      Array.from(host.querySelectorAll('header nav a')).map((link) => link.getAttribute('href')),
+    ).toEqual(['/', '/login', '/register']);
   });
 
   it('turns an unauthenticated visitor away from settings to sign in', async () => {
