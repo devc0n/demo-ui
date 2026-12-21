@@ -1,0 +1,48 @@
+/*
+ * The placeholder screen's own styles, on the Semantic tier only (ADR 0001):
+ * every value is a token from the library's Styles entry (demo-ui/styles),
+ * never a raw color, spacing or font size. This is what the ticket means by
+ * "library components styled through the Styles entry": the screen — and
+ * future screens — compose tokens, not a CSS framework.
+ */
+
+:host {
+  display: block;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+  color: var(--foreground);
+}
+
+h1 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-lg);
+}
+
+.intro {
+  margin: 0 0 var(--space-4);
+  color: var(--muted-foreground);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--muted-foreground);
+  background: var(--muted);
+}
+
+/* The Icon atom renders an svg whose size comes from the font metrics. */
+.status lib-icon svg {
+  flex-shrink: 0;
+}

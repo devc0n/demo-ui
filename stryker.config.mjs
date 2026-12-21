@@ -4,6 +4,10 @@ export default {
   coverageAnalysis: 'perTest',
   mutate: [
     'projects/demo-ui/src/**/*.ts',
+    // The app project (ticket 02) joins the mutation floor: its screens and
+    // shell are ordinary TypeScript sources, and their screen-level specs are
+    // the killers.
+    'projects/realworld-demo/src/**/*.ts',
     '!projects/demo-ui/src/**/*.spec.ts',
     // Stories are showcased by Storybook, not executed by vitest: mutations in
     // them could never be killed. story-shared.ts is the scaffolding the
@@ -13,6 +17,9 @@ export default {
     '!projects/demo-ui/src/lib/story-shared.ts',
     '!projects/demo-ui/src/public-api.ts',
     '!projects/demo-ui/src/test-setup.ts',
+    // The app's specs are killers, never targets — same convention as the
+    // library's.
+    '!projects/realworld-demo/src/**/*.spec.ts',
   ],
   thresholds: { high: 90, low: 80, break: 80 },
   reporters: ['clear-text', 'progress'],

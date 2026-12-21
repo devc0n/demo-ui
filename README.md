@@ -7,17 +7,21 @@ This project was generated using [Angular CLI](https://github.com/angular/angula
 To start a local development server, run:
 
 ```bash
-ng serve
+npm run dev
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+This builds the `demo-ui` library (its `dist/` artifact is what the app
+consumes) and then serves the `realworld-demo` application. Once the server
+is running, open your browser and navigate to `http://localhost:4200/`. The
+application will automatically reload whenever you modify any of the source
+files.
 
 ## Code scaffolding
 
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
 
 ```bash
-ng generate component component-name
+ng generate component component-name --project realworld-demo
 ```
 
 For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
@@ -28,13 +32,14 @@ ng generate --help
 
 ## Building
 
-To build the project run:
+To build the `demo-ui` library run:
 
 ```bash
-ng build
+npm run build
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+This compiles the library and stores its built artifact — the public API plus
+the Styles entry — in `dist/demo-ui/`, which is what the application consumes.
 
 ## Running unit tests
 

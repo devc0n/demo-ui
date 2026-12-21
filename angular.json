@@ -15,7 +15,14 @@
         "build": {
           "builder": "@angular/build:library",
           "options": {
-            "tsConfig": "projects/demo-ui/tsconfig.lib.json"
+            "tsConfig": "projects/demo-ui/tsconfig.lib.json",
+            "assets": [
+              {
+                "glob": "**/*.css",
+                "input": "projects/demo-ui/src/styles",
+                "output": "/src/styles"
+              }
+            ]
           },
           "configurations": {
             "production": {},
@@ -25,6 +32,67 @@
             }
           },
           "defaultConfiguration": "production"
+        }
+      }
+    },
+    "realworld-demo": {
+      "projectType": "application",
+      "schematics": {},
+      "root": "projects/realworld-demo",
+      "sourceRoot": "projects/realworld-demo/src",
+      "prefix": "rw",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "projects/realworld-demo/src/main.ts",
+            "tsConfig": "projects/realworld-demo/tsconfig.app.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "projects/realworld-demo/public"
+              }
+            ],
+            "styles": ["projects/realworld-demo/src/styles.css"]
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "500kB",
+                  "maximumError": "1MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kB",
+                  "maximumError": "8kB"
+                }
+              ],
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "production": {
+              "buildTarget": "realworld-demo:build:production"
+            },
+            "development": {
+              "buildTarget": "realworld-demo:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test"
         }
       }
     }

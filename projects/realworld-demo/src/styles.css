@@ -1,0 +1,7 @@
+/*
+ * The app's global stylesheet: the Styles entry of the demo-ui library is the
+ * only styling source (ADR 0001 — plain CSS on the token tiers, no external
+ * CSS framework). Consumers import the built artifact's Styles entry, exactly
+ * the way the library's exports map advertises it (`demo-ui/styles`).
+ */
+@import 'demo-ui/styles';
