@@ -5,6 +5,7 @@ import { Button, type ButtonVariant } from 'demo-ui';
 import type { components } from '../../../../../contracts/api';
 
 import { ArticleList } from '../article-list/article-list';
+import { SERVICE_UNREACHABLE_MESSAGE } from '../failure-copy';
 import {
   ApiTransport,
   ApiTransportError,
@@ -322,6 +323,6 @@ export class ProfileScreen {
   private messageOf(error: unknown): string {
     return error instanceof ApiTransportError
       ? error.failures.map((failure) => failure.message).join(' ')
-      : 'The service could not be reached. Try again.';
+      : SERVICE_UNREACHABLE_MESSAGE;
   }
 }

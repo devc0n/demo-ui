@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { Button, Textarea } from 'demo-ui';
 import { form, required, submit, type TreeValidationResult } from '@angular/forms/signals';
 import type { components } from '../../../../../contracts/api';
+import { SERVICE_UNREACHABLE_MESSAGE } from '../failure-copy';
 import { ApiTransport, ApiTransportError } from '../session/api-transport';
 import { SessionService } from '../session/session';
 
@@ -214,7 +215,7 @@ export class ArticleComments implements OnInit {
         fieldTree: this.commentForm,
       }));
     }
-    return [{ kind: 'server', message: 'The service could not be reached. Try again.' }];
+    return [{ kind: 'server', message: SERVICE_UNREACHABLE_MESSAGE }];
   }
 
   /** The sentence a refused retraction speaks: the API's own when it gave

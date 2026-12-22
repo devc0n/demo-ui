@@ -10,6 +10,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Button, Input, Textarea } from 'demo-ui';
 import type { components } from '../../../../../contracts/api';
 
+import { SERVICE_UNREACHABLE_MESSAGE } from '../failure-copy';
 import { ApiTransport, ApiTransportError } from '../session/api-transport';
 
 type NewArticle = components['schemas']['NewArticle'];
@@ -250,7 +251,7 @@ export class EditorScreen {
         fieldTree: this.editorForm,
       }));
     }
-    return [{ kind: 'server', message: 'The service could not be reached. Try again.' }];
+    return [{ kind: 'server', message: SERVICE_UNREACHABLE_MESSAGE }];
   }
 
   /** The first error a field carries, shown once the author has engaged the
