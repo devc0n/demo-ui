@@ -1,7 +1,7 @@
 ---
 title: 14 — Follow and unfollow Profiles
 labels: [ready-for-agent]
-status: open
+status: closed
 created: 2026-12-20
 ---
 
