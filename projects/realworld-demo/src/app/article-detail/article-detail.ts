@@ -1,9 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Button } from 'demo-ui';
 import type { components } from '../../../../../contracts/api';
-import { ApiTransport } from '../session/api-transport';
+import { ApiTransport, ApiTransportError } from '../session/api-transport';
 import { SessionService } from '../session/session';
 import { ArticleComments } from './article-comments';
 import { renderArticleBody } from './article-body';
@@ -30,6 +30,13 @@ import { renderArticleBody } from './article-body';
  * the API answers — and the conversation below (ArticleComments) carries
  * the Comments, the composer and the writer's retraction. Signed-out
  * readers get neither control: the DOM proves their absence.
+ *
+ * The author's retraction (ticket 11) belongs to the same page: the delete
+ * control renders only over the author's own Article — the session's reader
+ * must be the Article's author Profile — and pressing it removes the
+ * Article and lands the author home. A reader who is not the author sees
+ * no control at all: the capability is absent at the DOM level, tampering
+ * impossible, not merely denied.
  *
  * Copy speaks the publishing domain with GLOSSARY.md vocabulary: an Article
  * names its author as a Profile (never a User), and the community's
@@ -80,9 +87,20 @@ import { renderArticleBody } from './article-body';
             {{ loaded.favorited ? 'Unfavorite' : 'Favorite' }}
           </lib-button>
         }
+        @if (isAuthor()) {
+          <!-- The author's retraction of their own work wears the
+               destructive role (ticket 11): the same pairing the sign-in
+               screen's failure text audits, per its contrast precedent. -->
+          <lib-button class="article-delete" variant="destructive" (click)="deleteArticle()">
+            Delete
+          </lib-button>
+        }
       </div>
       @if (toggleFailed()) {
         <p class="load-failed">The Favorite change was not saved.</p>
+      }
+      @if (deleteFailure(); as message) {
+        <p class="delete-failed">{{ message }}</p>
       }
       <rw-article-comments [slug]="slug" />
     } @else {
@@ -92,6 +110,7 @@ import { renderArticleBody } from './article-body';
 })
 export class ArticleDetail {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly transport = inject(ApiTransport);
   private readonly session = inject(SessionService);
 
@@ -105,11 +124,25 @@ export class ArticleDetail {
    * with one (glossary: Favorite is the signed-in reader's appreciation). */
   protected readonly signedIn = computed(() => this.session.user() !== null);
 
+  /**
+   * Whether the session's reader wrote the Article on this page: the
+   * delete control renders only over the author's own work (glossary: an
+   * Article names its author as a Profile). A reader who is not the author
+   * sees no control at all — absence at the DOM level, not denial.
+   */
+  protected readonly isAuthor = computed(() => {
+    const reader = this.session.user()?.username ?? null;
+    const author = this.article()?.author.username ?? null;
+    return reader !== null && reader === author;
+  });
+
   /** The toggle's in-flight state: the button yields while the request
    * travels, so a second press cannot toggle twice. */
   private readonly toggleInFlight = signal(false);
   /** A Favorite toggle the API refused: the screen says so, honestly. */
   private readonly toggleFailed = signal(false);
+  /** The words of a refused deletion, or null while none is owed. */
+  private readonly deleteFailure = signal<string | null>(null);
 
   /** The body rendered through the sanitized markdown pipeline. */
   protected readonly bodyHtml = computed(() => renderArticleBody(this.article()?.body ?? ''));
@@ -156,5 +189,31 @@ export class ArticleDetail {
     } finally {
       this.toggleInFlight.set(false);
     }
+  }
+
+  /**
+   * The author's retraction of their own Article (ticket 11): the DELETE
+   * on the Article's endpoint, the route's slug naming it on the wire. The
+   * removed Article leaves the page — the author lands home, the way a
+   * saved draft does; a refused retraction leaves the Article untouched,
+   * and the API's own words speak.
+   */
+  protected async deleteArticle(): Promise<void> {
+    this.deleteFailure.set(null);
+    try {
+      await this.transport.deleteArticle(this.slug);
+      await this.router.navigate(['/']);
+    } catch (error) {
+      this.deleteFailure.set(this.messageFrom(error));
+    }
+  }
+
+  /** The sentence a refused deletion speaks: the API's own when it gave
+   * one, an honest fallback when it did not. */
+  private messageFrom(error: unknown): string {
+    if (error instanceof ApiTransportError && error.failures.length > 0) {
+      return error.failures[0]?.message ?? 'The Article could not be deleted.';
+    }
+    return 'The Article could not be deleted. Try again.';
   }
 }

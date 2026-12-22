@@ -95,6 +95,16 @@ const favoritedFixture: components['schemas']['Article'] = {
   favoritesCount: 29,
 };
 
+/** The signed-in reader who did NOT write the fixture Article (glossary:
+ * User): the session a non-author reader's screen holds. */
+const otherReaderFixture: components['schemas']['User'] = {
+  email: 'mary@mary.mary',
+  token: 'token_1c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f',
+  username: 'mary',
+  bio: null,
+  image: null,
+};
+
 /** The route host: a shell stub with the outlet the router writes into. */
 @Component({
   selector: 'rw-host-stub',
@@ -107,10 +117,10 @@ class HostStub {}
  * The screen's one fake — the transport boundary. getArticle records the
  * slug the screen asked for and replays the outcome the test arms; the
  * engagement calls record what the screen sent (the slug favorited, the
- * comment written, the id retracted) and replay their armed outcomes. The
- * `satisfies` at the injection site keeps the fake in lockstep with the
- * transport's public surface, so a drifted contract fails here, not in the
- * browser.
+ * comment written, the id retracted, the Article deleted) and replay their
+ * armed outcomes. The `satisfies` at the injection site keeps the fake in
+ * lockstep with the transport's public surface, so a drifted contract fails
+ * here, not in the browser.
  */
 class FakeTransport {
   /** The slugs the screen asked the API for, in order. */
@@ -123,6 +133,8 @@ class FakeTransport {
   readonly unfavorited: string[] = [];
   /** The retractions the screen sent, each naming the comment's id. */
   readonly deleted: { slug: string; id: number }[] = [];
+  /** The slugs the screen asked to delete, in order (ticket 11). */
+  readonly deletedArticles: string[] = [];
   /** The comments the screen composed, each with the slug it was written
    * on, in order. */
   readonly created: { slug: string; comment: components['schemas']['NewComment'] }[] = [];
@@ -141,6 +153,8 @@ class FakeTransport {
   favoriteOutcome: Promise<components['schemas']['Article']> = Promise.resolve(favoritedFixture);
   /** The outcome the test arms for unfavoriteArticle. */
   unfavoriteOutcome: Promise<components['schemas']['Article']> = Promise.resolve(articleFixture);
+  /** The outcome the test arms for deleteArticle; defaults to accepted. */
+  deleteArticleOutcome: Promise<void> = Promise.resolve();
 
   getArticle(slug: string): Promise<components['schemas']['Article']> {
     this.requested.push(slug);
@@ -174,6 +188,11 @@ class FakeTransport {
     this.unfavorited.push(slug);
     return this.unfavoriteOutcome;
   }
+
+  deleteArticle(slug: string): Promise<void> {
+    this.deletedArticles.push(slug);
+    return this.deleteArticleOutcome;
+  }
 }
 
 describe('ArticleDetail', () => {
@@ -201,6 +220,7 @@ describe('ArticleDetail', () => {
             | 'deleteComment'
             | 'favoriteArticle'
             | 'unfavoriteArticle'
+            | 'deleteArticle'
           >,
         },
       ],
@@ -366,6 +386,96 @@ describe('ArticleDetail', () => {
         // The signed-in DOM carries the engagement controls: the same
         // accessibility bar applies to them.
         expect(await axe(host())).toHaveNoViolations();
+      });
+    });
+  });
+
+  describe("the author's delete control", () => {
+    /** The delete control, or a loud failure — a missing button is a broken screen. */
+    function deleteControl(): HTMLElement {
+      const control = host().querySelector<HTMLElement>('.article-delete');
+      if (control === null) {
+        throw new Error('The screen renders no delete control');
+      }
+      return control;
+    }
+
+    /** Press the control the way an author does, and let it settle. */
+    async function pressDelete(): Promise<void> {
+      deleteControl().click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+
+    it('offers the control to no signed-out reader', async () => {
+      await openArticle();
+
+      // The DOM proves the absence: a visitor without a session gets no
+      // delete control to press.
+      expect(host().querySelector('.article-delete')).toBeNull();
+    });
+
+    describe('signed in as the author', () => {
+      beforeEach(async () => {
+        // The fixture Article's author is jake (the session's reader): the
+        // delete control belongs to this screen's signed-in author.
+        TestBed.inject(SessionService).signIn(userFixture);
+        await openArticle();
+      });
+
+      it('retracts the Article: the DELETE names it by the route slug, and the author lands home', async () => {
+        expect(deleteControl().textContent).toContain('Delete');
+        await pressDelete();
+
+        // The retraction travels the Article's own endpoint, the route's
+        // slug — not an invented one.
+        expect(fake.deletedArticles).toEqual(['how-to-npm']);
+        // The removed Article leaves the page: the author lands home, the
+        // way a saved draft does — no stale page outlives the deletion.
+        expect(TestBed.inject(Router).url).toBe('/');
+      });
+
+      it('keeps the Article when the retraction is rejected, and the API speaks', async () => {
+        // A refused deletion: the API's own words arrive through the
+        // transport's error door, mapped without a form field.
+        fake.deleteArticleOutcome = Promise.reject(
+          new ApiTransportError([{ field: null, message: 'The Article is forbidden.' }]),
+        );
+
+        await pressDelete();
+
+        // The API's own words speak on the page, honestly...
+        expect(host().textContent).toContain('The Article is forbidden.');
+        // ...and the Article stays: the retraction failed, so nothing left.
+        expect(host().querySelector('.body')).not.toBeNull();
+        expect(TestBed.inject(Router).url).toBe('/articles/how-to-npm');
+      });
+
+      it('has no axe violations', async () => {
+        // The author's DOM carries the destructive control: the same
+        // accessibility bar applies to it.
+        expect(await axe(host())).toHaveNoViolations();
+      });
+    });
+
+    describe('signed in as a reader who is not the author', () => {
+      beforeEach(async () => {
+        // mary did not write the fixture Article.
+        TestBed.inject(SessionService).signIn(otherReaderFixture);
+        await openArticle();
+      });
+
+      it('sees no delete control — the capability is absent, not denied', () => {
+        // The DOM proves the absence: the control never renders over
+        // another Profile's Article, so there is no element to tamper
+        // into existence.
+        expect(host().querySelector('.article-delete')).toBeNull();
+      });
+
+      it("still sees the Favorite control, every signed-in reader's own", () => {
+        // The ownership gate is the delete control's alone: the Favorite
+        // toggle stays for the reader who is not the author.
+        expect(host().querySelector('.favorite-toggle')).not.toBeNull();
       });
     });
   });
