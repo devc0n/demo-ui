@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Button, type ButtonVariant } from 'demo-ui';
 
+import { ArticleList } from '../article-list/article-list';
 import {
   ApiTransport,
   ApiTransportError,
@@ -45,7 +46,7 @@ const PAGE_SIZE = 20;
  */
 @Component({
   selector: 'rw-home-screen',
-  imports: [Button],
+  imports: [Button, ArticleList],
   styleUrls: ['./home-screen.css'],
   template: `
     <h1>Conventions</h1>
@@ -78,22 +79,7 @@ const PAGE_SIZE = 20;
           @if (entries().length === 0) {
             <p class="empty">No Articles to show.</p>
           } @else {
-            <ul class="articles">
-              @for (article of entries(); track article.slug) {
-                <li class="entry">
-                  <h2 class="entry-title">{{ article.title }}</h2>
-                  <p class="entry-description">{{ article.description }}</p>
-                  <p class="entry-byline">Written by {{ article.author.username }}</p>
-                  <div class="entry-tags">
-                    @for (tag of article.tagList; track tag) {
-                      <lib-button size="sm" variant="ghost" (click)="selectTag(tag)">
-                        {{ tag }}
-                      </lib-button>
-                    }
-                  </div>
-                </li>
-              }
-            </ul>
+            <rw-article-list [articles]="entries()" [tagPicked]="pickTagChip" />
           }
           @if (showPagination()) {
             <div class="pagination">
@@ -208,6 +194,15 @@ export class HomeScreen {
     this.tag.set(this.tag() === tag ? undefined : tag);
     this.offset.set(0);
   }
+
+  /**
+   * The Tag-pick handler the shared article list travels to, bound to this
+   * screen: a bare method reference would lose the screen it filters. An
+   * entry chip's pick filters the list exactly like the sidebar's does.
+   */
+  protected readonly pickTagChip = (tag: string): void => {
+    this.selectTag(tag);
+  };
 
   /** Walk one page back. */
   protected goBack(): void {

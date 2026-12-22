@@ -1,0 +1,39 @@
+/*
+ * The Article-list presentation's own styles (ticket 13), on the Semantic
+ * tier only (ADR 0001): every value is a token from the library's Styles
+ * entry (demo-ui/styles), never a raw color, spacing or font size. These
+ * are the home feed's entry styles, lifted verbatim with the design — one
+ * list design, styled in one place.
+ */
+
+.articles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.entry-title {
+  margin: 0;
+  font-size: var(--font-size-base);
+}
+
+.entry-description,
+.entry-byline {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
+.entry-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

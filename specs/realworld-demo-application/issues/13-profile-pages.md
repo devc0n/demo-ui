@@ -1,7 +1,7 @@
 ---
 title: 13 — Profile pages
 labels: [ready-for-agent]
-status: open
+status: closed
 created: 2026-12-20
 ---
 
