@@ -695,3 +695,58 @@ describe('ApiTransport — article domain (ticket 08)', () => {
     expect(error.failures).toEqual([{ field: null, message: 'not found' }]);
   });
 });
+
+/**
+ * The author's retraction (ticket 11): the DELETE on the Article's own
+ * endpoint — the wire it travels, the token it carries, and the error
+ * door a refusal arrives through, pinned here as everywhere else.
+ */
+describe('ApiTransport — article deletion (ticket 11)', () => {
+  let fake: FakeHttpClient;
+  let transport: ApiTransport;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    fake = new FakeHttpClient();
+    await TestBed.configureTestingModule({
+      providers: [{ provide: HttpClient, useValue: fake }],
+    }).compileComponents();
+    transport = TestBed.inject(ApiTransport);
+  });
+
+  /** The single request the transport sent, or a loud failure. */
+  function onlyRequest(): SentRequest {
+    const [request] = fake.sent;
+    if (request === undefined) {
+      throw new Error('The transport sent no request');
+    }
+    return request;
+  }
+
+  it('deletes the Article through the article endpoint, carrying the session token', async () => {
+    // Retraction is a DELETE on the Article's own endpoint — the slug names
+    // it on the wire, and the 204 carries no body to unwrap.
+    TestBed.inject(SessionService).signIn(userFixture);
+    fake.response = of(null);
+    await transport.deleteArticle('how-to-npm');
+    const request = onlyRequest();
+    expect(request.url).toBe('https://api.realworld.show/api/articles/how-to-npm');
+    expect(request.body).toBeUndefined();
+    expect(request.headers?.Authorization).toBe(`Token ${userFixture.token}`);
+  });
+
+  it('maps a refused retraction the same way as any other call', async () => {
+    // The API refuses with its own envelope: an article's error keys are
+    // not sign-in form fields, so the failure speaks without a field.
+    fake.response = throwError(
+      () =>
+        new HttpErrorResponse({
+          status: 403,
+          statusText: 'Forbidden',
+          error: { errors: { article: ['is forbidden'] } },
+        }),
+    );
+    const error = await rejectedWithTransportError(transport.deleteArticle('how-to-npm'));
+    expect(error.failures).toEqual([{ field: null, message: 'is forbidden' }]);
+  });
+});
