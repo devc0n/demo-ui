@@ -5,6 +5,7 @@ import type { components, operations } from '../../../../contracts/api';
 import { App } from './app';
 import { appConfig } from './app.config';
 import { ApiTransport } from './session/api-transport';
+import { SessionService } from './session/session';
 
 // Contract-typed fixture (ADR 0002): the stored session the shell boots
 // from is the contract's exact User shape — no invented fields.
@@ -39,10 +40,13 @@ const homePageFixture: ArticleListResponse = {
 };
 
 /**
- * The root boot's one fake — the transport boundary the lazy-loaded home
- * screen travels. The boot replays one page of the global list and an empty
- * Tag inventory; the `satisfies` at the injection site keeps the fake in
- * lockstep with the transport's public surface.
+ * The one fake for the whole app — the transport boundary the lazy-loaded
+ * screens travel. The boot replays one page of the global list and an empty
+ * Tag inventory for the home screen, and the account the stored session
+ * holds for the settings screen's boot read. The update tripwire keeps the
+ * fake honest: nothing at this level submits, so an update reaching it is a
+ * bug and fails loudly. The `satisfies` at the injection site keeps the fake
+ * in lockstep with the transport's public surface.
  */
 class BootTransport {
   listArticles(): Promise<ArticleListResponse> {
@@ -53,6 +57,12 @@ class BootTransport {
   }
   listTags(): Promise<string[]> {
     return Promise.resolve([]);
+  }
+  getCurrentUser(): Promise<components['schemas']['User']> {
+    return Promise.resolve(userFixture);
+  }
+  updateUser(): never {
+    throw new Error('A logout never reaches the account update.');
   }
 }
 
@@ -87,7 +97,10 @@ describe('App', () => {
         ...appConfig.providers,
         {
           provide: ApiTransport,
-          useValue: fake satisfies Pick<ApiTransport, 'listArticles' | 'listFeed' | 'listTags'>,
+          useValue: fake satisfies Pick<
+            ApiTransport,
+            'listArticles' | 'listFeed' | 'listTags' | 'getCurrentUser' | 'updateUser'
+          >,
         },
       ],
     }).compileComponents();
@@ -164,6 +177,46 @@ describe('App', () => {
     expect(navLinks.map((link) => link.textContent.trim())).toEqual(['Home', 'Settings']);
   });
 
+  it('logging out on the settings screen ends the session and flips the header nav', async () => {
+    // A session stored by an earlier visit boots the shell signed in, and the
+    // guarded settings entry lets the visitor through — the same storage and
+    // guard the app relies on. The beforeEach fake answers the account read
+    // the settings screen makes on boot, and the feed reads the home screen
+    // makes once the logout lands there.
+    localStorage.setItem('rw-session', JSON.stringify(userFixture));
+
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/settings');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+
+    // Signed in: the header offers Settings, and the settings screen is up.
+    expect(
+      Array.from(host.querySelectorAll('header nav a')).map((link) => link.getAttribute('href')),
+    ).toEqual(['/', '/settings']);
+    expect(host.querySelector('rw-settings-screen h1')?.textContent).toBe('Settings');
+
+    // The real settings screen's logout control.
+    const logoutButton = host.querySelector<HTMLButtonElement>('rw-settings-screen .logout button');
+    if (logoutButton === null) {
+      throw new Error('The settings screen renders no logout button');
+    }
+
+    logoutButton.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    // The session ended, the visitor landed on home, and the shell's
+    // navigation re-offered its signed-out links the moment it went null.
+    expect(TestBed.inject(SessionService).user()).toBeNull();
+    expect(localStorage.getItem('rw-session')).toBeNull();
+    expect(TestBed.inject(Router).url).toBe('/');
+    expect(
+      Array.from(host.querySelectorAll('header nav a')).map((link) => link.getAttribute('href')),
+    ).toEqual(['/', '/login', '/register']);
+  });
+
   it('turns an unauthenticated visitor away from settings to sign in', async () => {
     // The real route table's guarded settings entry, exercised end to end:
     // the router runs the guard, the guard redirects, the login screen lands.
@@ -175,6 +228,38 @@ describe('App', () => {
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('rw-login-screen h1')?.textContent,
     ).toBe('Sign in');
+  });
+
+  it('turns an unauthenticated visitor away from both editor routes to sign in', async () => {
+    // The editor's two entries — the new-article route and the revise route
+    // — are guarded the same way: the router runs the guard, the guard
+    // redirects, the login screen lands.
+    const fixture = await createBootedShell();
+
+    await TestBed.inject(Router).navigateByUrl('/editor');
+    await fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/login');
+
+    await TestBed.inject(Router).navigateByUrl('/editor/how-to-build-an-editor');
+    await fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/login');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('rw-login-screen h1')?.textContent,
+    ).toBe('Sign in');
+  });
+
+  it('while signed in, the editor opens blank at the new-article route', async () => {
+    // The real route table's editor entry, lazy-loaded and guarded: a
+    // signed-in visitor lands on the blank create editor — and the create
+    // route brings no article to the API, so no request travels.
+    localStorage.setItem('rw-session', JSON.stringify(userFixture));
+    const fixture = await createBootedShell();
+    await TestBed.inject(Router).navigateByUrl('/editor');
+    await fixture.whenStable();
+
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('rw-editor-screen h1')?.textContent,
+    ).toBe('New article');
   });
 
   it('navigates to sign in inside the shell, without a full page reload', async () => {

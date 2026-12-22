@@ -8,8 +8,12 @@ import { SessionService } from './session';
 type User = components['schemas']['User'];
 type NewUser = components['schemas']['NewUser'];
 type LoginUser = components['schemas']['LoginUser'];
+type UpdateUser = components['schemas']['UpdateUser'];
 type Profile = components['schemas']['Profile'];
 type GenericErrorModel = components['schemas']['GenericErrorModel'];
+type Article = components['schemas']['Article'];
+type NewArticle = components['schemas']['NewArticle'];
+type UpdateArticle = components['schemas']['UpdateArticle'];
 
 /** The one base URL every request travels to: the RealWorld hosted API. */
 const API_BASE_URL = 'https://api.realworld.show/api';
@@ -198,6 +202,80 @@ export class ApiTransport {
       params.set('favorited', query.favorited);
     }
     return `?${params.toString()}`;
+  }
+
+  // --- editor domain (ticket 10) ---
+  // Appended at the end of the class: the auth and feed domains above stay
+  // exactly as their tickets left them, and the editor's calls join below.
+
+  /**
+   * Bring one Article to the editor: the full Article — title, description,
+   * body and tags included — so the editor opens pre-filled and the author
+   * revises without retyping.
+   */
+  async getArticle(slug: string): Promise<Article> {
+    const envelope: operations['GetArticle']['responses']['200']['content']['application/json'] =
+      await this.get(`${API_BASE_URL}/articles/${slug}`);
+    return envelope.article;
+  }
+
+  /**
+   * Publish a new Article. The contract's envelope wraps the draft
+   * (`{ article: ... }` — the generated types do not carry the wrappers);
+   * the returned Article carries the API's own slug and stamps.
+   */
+  async createArticle(article: NewArticle): Promise<Article> {
+    const envelope: operations['CreateArticle']['responses']['201']['content']['application/json'] =
+      await this.post(`${API_BASE_URL}/articles`, { article });
+    return envelope.article;
+  }
+
+  /**
+   * Revise an existing Article: the slug names it on the wire, and the
+   * changes travel in the contract's envelope.
+   */
+  async updateArticle(slug: string, changes: UpdateArticle): Promise<Article> {
+    const envelope: operations['UpdateArticle']['responses']['200']['content']['application/json'] =
+      await this.put(`${API_BASE_URL}/articles/${slug}`, { article: changes });
+    return envelope.article;
+  }
+
+  // --- account domain (ticket 12: the settings screen) ---
+
+  /**
+   * Read the canonical account: GET /user, the envelope unwrapped to the
+   * User. The settings screen starts from this — the stored session may
+   * predate what the API holds (glossary: User).
+   */
+  async getCurrentUser(): Promise<User> {
+    const envelope: operations['GetCurrentUser']['responses']['200']['content']['application/json'] =
+      await this.get(`${API_BASE_URL}/user`);
+    return envelope.user;
+  }
+
+  /**
+   * Update the account: PUT /user with the UpdateUser changes (the contract
+   * types every field optional — at least one is required). The response's
+   * canonical User is what the session stores, so the change is reflected
+   * everywhere the session is read.
+   */
+  async updateUser(changes: UpdateUser): Promise<User> {
+    const envelope: operations['UpdateCurrentUser']['responses']['200']['content']['application/json'] =
+      await this.put(`${API_BASE_URL}/user`, { user: changes });
+    return envelope.user;
+  }
+
+  /**
+   * PUT and unwrap: the update half of the boundary, mirroring `post` —
+   * envelope body, token injection, error mapping. A rejected revision
+   * arrives as an ApiTransportError like every other failure.
+   */
+  private async put<TEnvelope>(url: string, body: unknown): Promise<TEnvelope> {
+    try {
+      return await firstValueFrom(this.http.put<TEnvelope>(url, body, this.authOptions()));
+    } catch (error) {
+      throw this.mappedFailure(error);
+    }
   }
 
   // --- profile domain (ticket 13): the Profile's public face ---
