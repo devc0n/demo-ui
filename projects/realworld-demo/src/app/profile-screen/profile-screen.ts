@@ -11,6 +11,7 @@ import {
   type ArticleListQuery,
   type ArticleListResponse,
 } from '../session/api-transport';
+import { SessionService } from '../session/session';
 
 type Profile = components['schemas']['Profile'];
 
@@ -47,6 +48,11 @@ const PAGE_SIZE = 20;
  * computed, so every walk step re-travels exactly one list read. A page
  * that lands after a newer read is dropped: the reader is already looking
  * at a different page.
+ *
+ * The follow control (ticket 14) joins the face: a signed-in viewer toggles
+ * the Following relationship (glossary: Following) with another Profile,
+ * and the API's updated Profile lands on the face — the relationship is
+ * visible and reversible on the page it lives on.
  */
 @Component({
   selector: 'rw-profile-screen',
@@ -68,6 +74,20 @@ const PAGE_SIZE = 20;
     }
     @if (profileError(); as message) {
       <p class="profile-error">{{ message }}</p>
+    }
+    @if (canToggleFollowing()) {
+      <!--
+        The follow control (ticket 14): offered only to a signed-in viewer
+        reading another Profile — one's own face, and the anonymous face,
+        carry no control. The label is the relationship's own state,
+        reversed: the button always offers the toggle that comes next.
+      -->
+      <lib-button class="follow-toggle" size="sm" (click)="toggleFollowing()">
+        {{ followingLabel() }}
+      </lib-button>
+    }
+    @if (followError(); as message) {
+      <p class="follow-error">{{ message }}</p>
     }
     <div class="tabs" role="group" aria-label="The Profile's Article lists">
       <lib-button
@@ -111,6 +131,7 @@ const PAGE_SIZE = 20;
 export class ProfileScreen {
   private readonly transport = inject(ApiTransport);
   private readonly router = inject(Router);
+  private readonly session = inject(SessionService);
 
   /** Whose Profile the reader is reading — the route's own parameter. */
   readonly username = input.required<string>();
@@ -136,6 +157,9 @@ export class ProfileScreen {
 
   /** Whether a list read is in flight — the visible wait. */
   readonly loading = signal(true);
+
+  /** The visible failure of the follow toggle, or null. */
+  readonly followError = signal<string | null>(null);
 
   /** The newest list read this screen dispatched. A page that lands after a
    * newer read is dropped against it. */
@@ -181,6 +205,22 @@ export class ProfileScreen {
   /** Whether the pagination has anything to walk. */
   protected readonly showPagination = computed(() => this.entries().length > 0);
 
+  /**
+   * Whether the follow toggle is offered (ticket 14): the viewer is signed
+   * in and the Profile is not their own. A User follows other Profiles
+   * (glossary: Following); their own face — and the anonymous face, which
+   * has no session to toggle with — carries no control.
+   */
+  protected readonly canToggleFollowing = computed(() => {
+    const viewer = this.session.user()?.username;
+    return viewer !== undefined && viewer !== this.username();
+  });
+
+  /** The label the follow control wears: the relationship's own state, reversed. */
+  protected readonly followingLabel = computed(() =>
+    this.profile()?.following === true ? 'Unfollow' : 'Follow',
+  );
+
   /** The surface a view button wears: the active view is the pressed surface. */
   protected viewButtonVariant(target: View): ButtonVariant {
     return this.view() === target ? 'default' : 'ghost';
@@ -200,6 +240,26 @@ export class ProfileScreen {
         ? `/profile/${this.username()}/favorites`
         : `/profile/${this.username()}`;
     void this.router.navigate([path]);
+  }
+
+  /**
+   * Toggle the Following relationship (ticket 14): the API answers with the
+   * updated Profile — its following flag flipped — and the face reflects
+   * that answer verbatim, so the relationship updates the moment the call
+   * lands. A rejected toggle speaks through the same failure door as the
+   * reads; the control stands until a follow actually lands.
+   */
+  protected async toggleFollowing(): Promise<void> {
+    const followed = this.profile()?.following === true;
+    try {
+      const updated = followed
+        ? await this.transport.unfollowProfile(this.username())
+        : await this.transport.followProfile(this.username());
+      this.profile.set(updated);
+      this.followError.set(null);
+    } catch (error) {
+      this.followError.set(this.messageOf(error));
+    }
   }
 
   /** Walk one page back. */

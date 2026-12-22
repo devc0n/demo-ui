@@ -28,6 +28,36 @@ const silentProfileFixture: Profile = {
   following: false,
 };
 
+/**
+ * The signed-in User a test seeds the session with (contract-typed, ADR
+ * 0002): jake, the same username the default Profile fixture carries — so
+ * a test that boots the screen without overriding the username puts the
+ * viewer on their own Profile.
+ */
+const viewerFixture: components['schemas']['User'] = {
+  email: 'jake@jake.jake',
+  token: 'token_0162c29ee88663f7d35d8cfa43bd8258',
+  username: 'jake',
+  bio: null,
+  image: null,
+};
+
+/** Julia's Profile: the Profile the signed-in viewer reads and toggles. */
+const juliaProfileFixture: Profile = {
+  username: 'julia',
+  bio: 'A writer worth following.',
+  image: null,
+  following: false,
+};
+
+/** Julia's Profile after being followed: the same face, the Following held. */
+const followedJuliaFixture: Profile = {
+  username: 'julia',
+  bio: 'A writer worth following.',
+  image: null,
+  following: true,
+};
+
 /** The written list: two entries, and a total that leaves pages beyond it. */
 const writtenPageFixture: ArticleListResponse = {
   articles: [
@@ -106,11 +136,19 @@ const routes: Routes = [
  * read the moment it travels, and a promise rejected ahead of its handler is
  * an unhandled rejection in the runner's eyes.
  */
+/**
+ * A follow call the screen composed (ticket 14): the verb — follow or
+ * unfollow — and the Profile it names.
+ */
+type FollowCall = { verb: 'follow' | 'unfollow'; username: string };
+
 class FakeTransport {
   /** The Profile reads the screen composed, in order. */
   readonly profileReads: string[] = [];
   /** The list queries the screen composed, in order. */
   readonly listQueries: ArticleListQuery[] = [];
+  /** The follow calls the screen composed, in order (ticket 14). */
+  readonly followCalls: FollowCall[] = [];
 
   /** The outcome armed for the Profile read; defaults to the fixture. */
   profileOutcome: Promise<Profile> = Promise.resolve(profileFixture);
@@ -120,6 +158,10 @@ class FakeTransport {
   listOutcome: Promise<ArticleListResponse> = Promise.resolve(writtenPageFixture);
   /** The failure armed for the list; when set, the read rejects with it. */
   listError: Error | undefined;
+  /** The outcome armed for the follow calls; defaults to Julia followed. */
+  followOutcome: Promise<Profile> = Promise.resolve(followedJuliaFixture);
+  /** The failure armed for the follow calls; when set, the call rejects. */
+  followError: Error | undefined;
 
   getProfile(username: string): Promise<Profile> {
     this.profileReads.push(username);
@@ -132,34 +174,57 @@ class FakeTransport {
     this.listQueries.push(query);
     return this.listError === undefined ? this.listOutcome : Promise.reject(this.listError);
   }
+
+  followProfile(username: string): Promise<Profile> {
+    this.followCalls.push({ verb: 'follow', username });
+    return this.followError === undefined ? this.followOutcome : Promise.reject(this.followError);
+  }
+
+  unfollowProfile(username: string): Promise<Profile> {
+    this.followCalls.push({ verb: 'unfollow', username });
+    return this.followError === undefined ? this.followOutcome : Promise.reject(this.followError);
+  }
 }
 
 describe('ProfileScreen', () => {
   let fake: FakeTransport;
 
   beforeEach(() => {
+    // jsdom's localStorage is shared within this file: a session seeded by
+    // one test must never leak into the next boot — the session service
+    // reads storage at construction.
+    localStorage.clear();
     fake = new FakeTransport();
   });
 
   /**
    * Boot the screen the way the router does: the route's own inputs —
-   * whose Profile, which view — set before the first change detection.
+   * whose Profile, which view — set before the first change detection, and
+   * the stored session seeded the way boot reads it when a viewer is armed.
    */
   async function createScreen(
+    username = 'jake',
     view: 'written' | 'favorites' = 'written',
+    viewer?: components['schemas']['User'],
   ): Promise<ComponentFixture<ProfileScreen>> {
+    if (viewer !== undefined) {
+      localStorage.setItem('rw-session', JSON.stringify(viewer));
+    }
     await TestBed.configureTestingModule({
       imports: [ProfileScreen],
       providers: [
         {
           provide: ApiTransport,
-          useValue: fake satisfies Pick<ApiTransport, 'getProfile' | 'listArticles'>,
+          useValue: fake satisfies Pick<
+            ApiTransport,
+            'getProfile' | 'listArticles' | 'followProfile' | 'unfollowProfile'
+          >,
         },
         provideRouter(routes, withComponentInputBinding()),
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(ProfileScreen);
-    fixture.componentRef.setInput('username', 'jake');
+    fixture.componentRef.setInput('username', username);
     fixture.componentRef.setInput('view', view);
     await settle(fixture);
     return fixture;
@@ -189,6 +254,12 @@ describe('ProfileScreen', () => {
       throw new Error(`The screen renders no button labelled "${label}"`);
     }
     return button;
+  }
+
+  /** The follow control's rendered label, or null when no control renders. */
+  function followLabel(fixture: ComponentFixture<ProfileScreen>): string | null {
+    const control = host(fixture).querySelector('.follow-toggle');
+    return control === null ? null : control.textContent.trim();
   }
 
   /** The list entries currently rendered — the home feed's own selectors. */
@@ -259,7 +330,7 @@ describe('ProfileScreen', () => {
 
   it('lists the Articles the Profile has favorited at the favorites view', async () => {
     fake.listOutcome = Promise.resolve(favoritesPageFixture);
-    const fixture = await createScreen('favorites');
+    const fixture = await createScreen('jake', 'favorites');
 
     // The favorites view travels the list endpoint's favorited filter.
     expect(fake.listQueries).toEqual([{ favorited: 'jake', offset: 0, limit: 20 }]);
@@ -374,8 +445,93 @@ describe('ProfileScreen', () => {
     expect(fake.listQueries).toHaveLength(1);
   });
 
+  it('follows another Profile, and the control reflects the Following held', async () => {
+    // The viewer is signed in and reading Julia — someone else — so the
+    // control is offered; the face starts unfollowed.
+    fake.profileOutcome = Promise.resolve(juliaProfileFixture);
+    fake.followOutcome = Promise.resolve(followedJuliaFixture);
+    const fixture = await createScreen('julia', 'written', viewerFixture);
+
+    expect(followLabel(fixture)).toBe('Follow');
+    expect(fake.followCalls).toEqual([]);
+
+    await press(fixture, buttonWithLabel(fixture, 'Follow'));
+
+    // The call names the Profile exactly — the endpoint's own parameter —
+    // and the response's updated Profile lands: the control now offers
+    // the reversal.
+    expect(fake.followCalls).toEqual([{ verb: 'follow', username: 'julia' }]);
+    expect(followLabel(fixture)).toBe('Unfollow');
+  });
+
+  it('unfollows a Profile already followed, and the control reflects the lift', async () => {
+    // The face starts followed: the control offers the reversal first.
+    fake.profileOutcome = Promise.resolve(followedJuliaFixture);
+    fake.followOutcome = Promise.resolve(juliaProfileFixture);
+    const fixture = await createScreen('julia', 'written', viewerFixture);
+
+    expect(followLabel(fixture)).toBe('Unfollow');
+    expect(fake.followCalls).toEqual([]);
+
+    await press(fixture, buttonWithLabel(fixture, 'Unfollow'));
+
+    // The unfollow travels the same endpoint under the other verb, and the
+    // response's Profile — the Following lifted — lands.
+    expect(fake.followCalls).toEqual([{ verb: 'unfollow', username: 'julia' }]);
+    expect(followLabel(fixture)).toBe('Follow');
+  });
+
+  it('speaks the rejected follow and clears it when the retry lands', async () => {
+    fake.profileOutcome = Promise.resolve(juliaProfileFixture);
+    fake.followError = new ApiTransportError([
+      { field: null, message: 'The service returned an error (status 500).' },
+    ]);
+    const fixture = await createScreen('julia', 'written', viewerFixture);
+
+    await press(fixture, buttonWithLabel(fixture, 'Follow'));
+
+    // The rejection speaks and the control stands: the follow did not land,
+    // so the relationship — and the label — are untouched.
+    expect(host(fixture).textContent).toContain('The service returned an error (status 500).');
+    expect(followLabel(fixture)).toBe('Follow');
+
+    // A retry that lands clears the failure the first left behind.
+    fake.followError = undefined;
+    fake.followOutcome = Promise.resolve(followedJuliaFixture);
+    await press(fixture, buttonWithLabel(fixture, 'Follow'));
+
+    expect(host(fixture).querySelector('.follow-error')).toBeNull();
+    expect(followLabel(fixture)).toBe('Unfollow');
+  });
+
+  it("offers no follow control on the viewer's own Profile", async () => {
+    // The viewer is signed in — but the Profile is their own face: there is
+    // no relationship to toggle, so no control renders.
+    const fixture = await createScreen('jake', 'written', viewerFixture);
+
+    expect(host(fixture).querySelector('.follow-toggle')).toBeNull();
+    expect(host(fixture).textContent).toContain('A developer worth reading.');
+  });
+
+  it('offers no follow control to an anonymous visitor', async () => {
+    // Reading asks for no session: the anonymous visitor gets the Profile's
+    // read-only face — the control belongs to a signed-in User.
+    const fixture = await createScreen();
+
+    expect(host(fixture).querySelector('.follow-toggle')).toBeNull();
+    expect(host(fixture).textContent).toContain('A developer worth reading.');
+  });
+
   it('has no axe violations', async () => {
     const fixture = await createScreen();
+    expect(await axe(host(fixture))).toHaveNoViolations();
+  });
+
+  it('has no axe violations with the follow control rendered', async () => {
+    // The signed-in face with its control is its own render state: it gets
+    // its own audit.
+    fake.profileOutcome = Promise.resolve(juliaProfileFixture);
+    const fixture = await createScreen('julia', 'written', viewerFixture);
     expect(await axe(host(fixture))).toHaveNoViolations();
   });
 });
