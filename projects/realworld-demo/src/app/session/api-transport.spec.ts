@@ -26,6 +26,13 @@ const loginUserFixture: components['schemas']['LoginUser'] = {
   password: 'jakejake',
 };
 
+const profileFixture: components['schemas']['Profile'] = {
+  username: 'jake',
+  bio: 'A Profile worth reading.',
+  image: 'https://api.realworld.show/images/jake.jpg',
+  following: false,
+};
+
 // The list shape is narrower than the schema's Article (no `body` per item);
 // deriving from the operation keeps the fixture honest about that delta
 // (the pattern contracts/api-consumer.ts records).
@@ -307,5 +314,62 @@ describe('ApiTransport', () => {
       transport.listArticles({ offset: 0, limit: 20 }),
     );
     expect(error.failures).toEqual([{ field: null, message: 'is invalid' }]);
+  });
+
+  // --- profile domain (ticket 13) ---
+
+  it('reads a Profile from the profiles endpoint, unwrapping the envelope', async () => {
+    // The response carries the Profile inside its envelope; the transport
+    // unwraps it, so callers only ever see the Profile itself.
+    fake.response = of({ profile: profileFixture });
+    const profile = await transport.getProfile('jake');
+    expect(profile).toEqual(profileFixture);
+    const request = onlyRequest();
+    expect(request.url).toBe('https://api.realworld.show/api/profiles/jake');
+    // Signed out: the endpoint's auth is optional — no token to inject,
+    // and none may be invented.
+    expect(request.headers?.Authorization).toBeUndefined();
+  });
+
+  it('carries the session token on a Profile read once signed in', async () => {
+    TestBed.inject(SessionService).signIn(userFixture);
+    fake.response = of({ profile: profileFixture });
+    await transport.getProfile('julia');
+    expect(onlyRequest().url).toBe('https://api.realworld.show/api/profiles/julia');
+    expect(onlyRequest().headers?.Authorization).toBe(`Token ${userFixture.token}`);
+  });
+
+  it('maps a failed Profile read the same way as any other call', async () => {
+    fake.response = throwError(
+      () =>
+        new HttpErrorResponse({
+          status: 404,
+          statusText: 'Not Found',
+          error: { errors: { username: ['is not taken'] } },
+        }),
+    );
+    const error = await rejectedWithTransportError(transport.getProfile('ghost'));
+    // The error mapping is the same everywhere: the username key pins the
+    // failure to the username field, whatever call it arrived on.
+    expect(error.failures).toEqual([{ field: 'username', message: 'is not taken' }]);
+  });
+
+  it('carries the author filter for a Profile written list', async () => {
+    // The contract has no /profiles/:username/articles endpoint: a Profile's
+    // written Articles travel the list endpoint's author filter.
+    fake.response = of(articleListFixture);
+    const page = await transport.listArticles({ author: 'jake', offset: 0, limit: 20 });
+    expect(page).toEqual(articleListFixture);
+    expect(onlyRequest().url).toBe(
+      'https://api.realworld.show/api/articles?offset=0&limit=20&author=jake',
+    );
+  });
+
+  it('carries the favorited filter for a Profile favorites list', async () => {
+    fake.response = of(articleListFixture);
+    await transport.listArticles({ favorited: 'julia', offset: 20, limit: 20 });
+    expect(onlyRequest().url).toBe(
+      'https://api.realworld.show/api/articles?offset=20&limit=20&favorited=julia',
+    );
   });
 });

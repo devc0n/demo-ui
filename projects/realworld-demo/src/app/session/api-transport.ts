@@ -8,6 +8,7 @@ import { SessionService } from './session';
 type User = components['schemas']['User'];
 type NewUser = components['schemas']['NewUser'];
 type LoginUser = components['schemas']['LoginUser'];
+type Profile = components['schemas']['Profile'];
 type GenericErrorModel = components['schemas']['GenericErrorModel'];
 
 /** The one base URL every request travels to: the RealWorld hosted API. */
@@ -179,8 +180,9 @@ export class ApiTransport {
 
   /**
    * Serialize a list query onto the wire. Offset and limit always travel —
-   * the page size stays explicit — and the Tag filter travels only when the
-   * screen set one.
+   * the page size stays explicit — and each filter travels only when the
+   * screen set one: the Tag filter for the home feed, and the author or
+   * favorited filters for a Profile's lists (ticket 13).
    */
   private listQuery(query: ArticleListQuery): string {
     const params = new URLSearchParams();
@@ -189,7 +191,26 @@ export class ApiTransport {
     if (query.tag !== undefined) {
       params.set('tag', query.tag);
     }
+    if (query.author !== undefined) {
+      params.set('author', query.author);
+    }
+    if (query.favorited !== undefined) {
+      params.set('favorited', query.favorited);
+    }
     return `?${params.toString()}`;
+  }
+
+  // --- profile domain (ticket 13): the Profile's public face ---
+
+  /**
+   * A Profile's public face (glossary: Profile): its bio, image and the
+   * following the signed-in User holds. The endpoint's auth is optional —
+   * the session's token rides along when there is one, and none is invented.
+   * A Profile that does not exist rejects with an ApiTransportError.
+   */
+  async getProfile(username: string): Promise<Profile> {
+    const envelope: ProfileResponse = await this.get(`${API_BASE_URL}/profiles/${username}`);
+    return envelope.profile;
   }
 }
 
@@ -202,10 +223,16 @@ export class ApiTransport {
 export type ArticleListResponse =
   operations['GetArticles']['responses']['200']['content']['application/json'];
 
-/** The list query: the Tag filter and the pagination pair. */
+/**
+ * The list query: the pagination pair, plus the filters a list can carry —
+ * the Tag filter for the home feed, and the author or favorited filters
+ * that a Profile's written and favorites lists ride (ticket 13: the
+ * contract has no dedicated Profile-list endpoints; the Articles travel
+ * the list endpoint's own filters).
+ */
 export type ArticleListQuery = Pick<
   NonNullable<operations['GetArticles']['parameters']['query']>,
-  'tag' | 'offset' | 'limit'
+  'tag' | 'author' | 'favorited' | 'offset' | 'limit'
 >;
 
 /** The Feed query: the pagination pair — the Feed endpoint takes no filters. */
@@ -216,3 +243,7 @@ export type FeedQuery = Pick<
 
 /** The tags response, derived from the operation like every other payload. */
 type TagsResponse = operations['GetTags']['responses']['200']['content']['application/json'];
+
+/** The profile response — the envelope carrying the Profile — likewise derived. */
+type ProfileResponse =
+  operations['GetProfileByUsername']['responses']['200']['content']['application/json'];
