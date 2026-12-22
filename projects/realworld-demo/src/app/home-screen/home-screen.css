@@ -1,15 +1,15 @@
 /*
  * The home screen's own styles, on the Semantic tier only (ADR 0001): every
  * value is a token from the library's Styles entry (demo-ui/styles), never a
- * raw color, spacing or font size. The muted pair carries the secondary text
- * (description, byline, notices); the library audits it at WCAG AA in both
- * Themes, and jsdom cannot compute contrast — so the hand audit is the
- * library's, inherited here.
+ * raw color, spacing, font size or width. The muted pair carries the
+ * secondary text (description, byline, notices); the library audits it at
+ * WCAG AA in both Themes, and jsdom cannot compute contrast — so the hand
+ * audit is the library's, inherited here.
  */
 
 :host {
   display: block;
-  max-width: 60rem;
+  max-width: var(--width-xl);
   margin: 0 auto;
   padding: var(--space-6) var(--space-4);
   color: var(--foreground);

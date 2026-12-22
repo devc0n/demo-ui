@@ -1,16 +1,16 @@
 /*
  * The Profile screen's own styles (ticket 13), on the Semantic tier only
  * (ADR 0001): every value is a token from the library's Styles entry
- * (demo-ui/styles), never a raw color, spacing or font size. The muted pair
- * carries the secondary text (bio, notices); the library audits it at WCAG
- * AA in both Themes — jsdom cannot compute contrast, so the hand audit is
- * the library's, inherited here. The Article entries themselves are styled
- * by the shared list (article-list.css): one list design, not two.
+ * (demo-ui/styles), never a raw color, spacing, font size or width. The
+ * muted pair carries the secondary text (bio, notices); the library audits
+ * it at WCAG AA in both Themes — jsdom cannot compute contrast, so the hand
+ * audit is the library's, inherited here. The Article entries themselves are
+ * styled by the shared list (article-list.css): one list design, not two.
  */
 
 :host {
   display: block;
-  max-width: 60rem;
+  max-width: var(--width-xl);
   margin: 0 auto;
   padding: var(--space-6) var(--space-4);
   color: var(--foreground);

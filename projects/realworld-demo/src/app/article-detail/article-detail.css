@@ -1,7 +1,7 @@
 /*
  * The article detail screen's own styles, styled through Design tokens
  * (ADR 0001): every visual value is a token from the library's Styles
- * entry (demo-ui/styles), never a raw color, spacing or font size. The
+ * entry (demo-ui/styles), never a raw color, spacing, font size or width. The
  * one exception is structural, like the atoms' hairlines: the byline
  * link's retune below resets Link's reserved chrome rather than choosing
  * a value. Dark mode arrives through the Semantic tier's data-theme="dark"
@@ -10,7 +10,7 @@
 
 :host {
   display: block;
-  max-width: 40rem;
+  max-width: var(--width-lg);
   margin: 0 auto;
   padding: var(--space-6) var(--space-4);
   color: var(--foreground);
