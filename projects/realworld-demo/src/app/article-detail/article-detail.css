@@ -1,14 +1,16 @@
 /*
- * The article detail screen's own styles, on the Semantic tier only (ADR
- * 0001): every value is a token from the library's Styles entry
- * (demo-ui/styles) — no raw colors, spacing or font sizes, no RealWorld
- * CSS. Dark mode arrives through the Semantic tier's data-theme="dark"
+ * The article detail screen's own styles, styled through Design tokens
+ * (ADR 0001): every visual value is a token from the library's Styles
+ * entry (demo-ui/styles), never a raw color, spacing, font size or width. The
+ * one exception is structural, like the atoms' hairlines: the byline
+ * link's retune below resets Link's reserved chrome rather than choosing
+ * a value. Dark mode arrives through the Semantic tier's data-theme="dark"
  * overrides alone; this file carries no dark stylesheet.
  */
 
 :host {
   display: block;
-  max-width: 40rem;
+  max-width: var(--width-lg);
   margin: 0 auto;
   padding: var(--space-6) var(--space-4);
   color: var(--foreground);
@@ -71,6 +73,20 @@ h1 {
 .author-name {
   margin: 0 0 var(--space-1);
   font-weight: bold;
+}
+
+/*
+ * The byline door rides the library's Link atom, retuned at this seam the
+ * way the list seam retunes it (link.css: "consumers retune it by editing
+ * tokens alone"): the font size rides the Semantic scale beside the bio's,
+ * and the box collapse — auto height, zero inline padding — resets
+ * reserved chrome the way the atoms' hairlines are structural (ADR
+ * 0001), not chosen. The bold weight is the byline's own, inherited.
+ */
+.author-name lib-link {
+  --lib-link-font-size: var(--font-size-base);
+  --lib-link-height: auto;
+  --lib-link-padding-inline: 0;
 }
 
 .author-bio {

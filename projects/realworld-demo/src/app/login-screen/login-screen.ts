@@ -11,6 +11,7 @@ import { Router } from '@angular/router';
 import { Button, Input } from 'demo-ui';
 import type { components } from '../../../../../contracts/api';
 
+import { SERVICE_UNREACHABLE_MESSAGE } from '../failure-copy';
 import { ApiTransport, ApiTransportError, type ApiFailure } from '../session/api-transport';
 import { SessionService } from '../session/session';
 
@@ -135,7 +136,7 @@ export class LoginScreen {
         fieldTree: this.fieldTreeFor(failure.field),
       }));
     }
-    return [{ kind: 'server', message: 'The service could not be reached. Try again.' }];
+    return [{ kind: 'server', message: SERVICE_UNREACHABLE_MESSAGE }];
   }
 
   /** The form field an API failure pins to — the root when it pins to none

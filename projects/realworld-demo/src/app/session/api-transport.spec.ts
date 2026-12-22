@@ -101,6 +101,53 @@ const newCommentFixture: components['schemas']['NewComment'] = {
   body: 'A first comment.',
 };
 
+// Every error response is the contract's one loose GenericErrorModel: keys
+// identify the field/resource, the values are the API's own words. Each
+// envelope fixture below carries the annotation as its compile-time drift
+// guard: when the generated schema moves, the fixtures stop compiling —
+// the pattern contracts/api-consumer.ts records for typed fixtures.
+type GenericErrorModel = components['schemas']['GenericErrorModel'];
+
+const takenUsernameErrorFixture: GenericErrorModel = {
+  errors: { username: ['has already been taken'] },
+};
+
+const takenEmailErrorFixture: GenericErrorModel = {
+  errors: { email: ['has already been taken'] },
+};
+
+const invalidCredentialsErrorFixture: GenericErrorModel = {
+  errors: { credentials: ['invalid'] },
+};
+
+const unrecognizedKeyErrorFixture: GenericErrorModel = {
+  errors: { somethingElse: ['the account is frozen'] },
+};
+
+const messagelessErrorFixture: GenericErrorModel = {
+  errors: { username: [] },
+};
+
+const invalidTagErrorFixture: GenericErrorModel = {
+  errors: { tag: ['is invalid'] },
+};
+
+const forbiddenArticleErrorFixture: GenericErrorModel = {
+  errors: { article: ['is forbidden'] },
+};
+
+const missingTokenErrorFixture: GenericErrorModel = {
+  errors: { token: ['is missing'] },
+};
+
+const unclaimedUsernameErrorFixture: GenericErrorModel = {
+  errors: { username: ['is not taken'] },
+};
+
+const missingResourceErrorFixture: GenericErrorModel = {
+  errors: { resource: ['not found'] },
+};
+
 /** What the transport actually put on the wire, as the fake saw it. */
 interface SentRequest {
   url: string;
@@ -225,7 +272,7 @@ describe('ApiTransport', () => {
         new HttpErrorResponse({
           status: 409,
           statusText: 'Conflict',
-          error: { errors: { username: ['has already been taken'] } },
+          error: takenUsernameErrorFixture,
         }),
     );
     const error = await rejectedWithTransportError(transport.register(newUserFixture));
@@ -239,7 +286,7 @@ describe('ApiTransport', () => {
         new HttpErrorResponse({
           status: 409,
           statusText: 'Conflict',
-          error: { errors: { email: ['has already been taken'] } },
+          error: takenEmailErrorFixture,
         }),
     );
     const error = await rejectedWithTransportError(transport.register(newUserFixture));
@@ -254,7 +301,7 @@ describe('ApiTransport', () => {
         new HttpErrorResponse({
           status: 401,
           statusText: 'Unauthorized',
-          error: { errors: { credentials: ['invalid'] } },
+          error: invalidCredentialsErrorFixture,
         }),
     );
     const error = await rejectedWithTransportError(transport.signIn(loginUserFixture));
@@ -267,7 +314,7 @@ describe('ApiTransport', () => {
         new HttpErrorResponse({
           status: 422,
           statusText: 'Unprocessable Entity',
-          error: { errors: { somethingElse: ['the account is frozen'] } },
+          error: unrecognizedKeyErrorFixture,
         }),
     );
     const error = await rejectedWithTransportError(transport.register(newUserFixture));
@@ -280,7 +327,7 @@ describe('ApiTransport', () => {
         new HttpErrorResponse({
           status: 422,
           statusText: 'Unprocessable Entity',
-          error: { errors: { username: [] } },
+          error: messagelessErrorFixture,
         }),
     );
     const error = await rejectedWithTransportError(transport.register(newUserFixture));
@@ -366,7 +413,7 @@ describe('ApiTransport', () => {
         new HttpErrorResponse({
           status: 422,
           statusText: 'Unprocessable Entity',
-          error: { errors: { tag: ['is invalid'] } },
+          error: invalidTagErrorFixture,
         }),
     );
     const error = await rejectedWithTransportError(
@@ -420,7 +467,7 @@ describe('ApiTransport', () => {
         new HttpErrorResponse({
           status: 403,
           statusText: 'Forbidden',
-          error: { errors: { article: ['is forbidden'] } },
+          error: forbiddenArticleErrorFixture,
         }),
     );
     const error = await rejectedWithTransportError(
@@ -454,7 +501,7 @@ describe('ApiTransport', () => {
         new HttpErrorResponse({
           status: 401,
           statusText: 'Unauthorized',
-          error: { errors: { token: ['is missing'] } },
+          error: missingTokenErrorFixture,
         }),
     );
     const error = await rejectedWithTransportError(transport.getCurrentUser());
@@ -489,7 +536,7 @@ describe('ApiTransport', () => {
         new HttpErrorResponse({
           status: 422,
           statusText: 'Unprocessable Entity',
-          error: { errors: { username: ['has already been taken'] } },
+          error: takenUsernameErrorFixture,
         }),
     );
     const error = await rejectedWithTransportError(transport.updateUser({ username: 'jake' }));
@@ -525,7 +572,7 @@ describe('ApiTransport', () => {
         new HttpErrorResponse({
           status: 404,
           statusText: 'Not Found',
-          error: { errors: { username: ['is not taken'] } },
+          error: unclaimedUsernameErrorFixture,
         }),
     );
     const error = await rejectedWithTransportError(transport.getProfile('ghost'));
@@ -631,7 +678,7 @@ describe('ApiTransport', () => {
         new HttpErrorResponse({
           status: 404,
           statusText: 'Not Found',
-          error: { errors: { resource: ['not found'] } },
+          error: missingResourceErrorFixture,
         }),
     );
     const error = await rejectedWithTransportError(
@@ -688,7 +735,7 @@ describe('ApiTransport — article domain (ticket 08)', () => {
         new HttpErrorResponse({
           status: 404,
           statusText: 'Not Found',
-          error: { errors: { resource: ['not found'] } },
+          error: missingResourceErrorFixture,
         }),
     );
     const error = await rejectedWithTransportError(transport.getArticle('no-such-article'));
@@ -778,7 +825,7 @@ describe('ApiTransport — Following a Profile (ticket 14)', () => {
         new HttpErrorResponse({
           status: 404,
           statusText: 'Not Found',
-          error: { errors: { username: ['is not taken'] } },
+          error: unclaimedUsernameErrorFixture,
         }),
     );
     const error = await rejectedWithTransportError(transport.followProfile('ghost'));
@@ -833,7 +880,7 @@ describe('ApiTransport — article deletion (ticket 11)', () => {
         new HttpErrorResponse({
           status: 403,
           statusText: 'Forbidden',
-          error: { errors: { article: ['is forbidden'] } },
+          error: forbiddenArticleErrorFixture,
         }),
     );
     const error = await rejectedWithTransportError(transport.deleteArticle('how-to-npm'));

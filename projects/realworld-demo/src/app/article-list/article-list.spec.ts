@@ -1,6 +1,19 @@
+import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router, type Routes } from '@angular/router';
 import { axe } from 'vitest-axe';
 import { ArticleList, type ArticleListEntry } from './article-list';
+
+/** A blank route target: the navigation assertions read the URL the router
+ * landed on, not the screen it rendered. */
+@Component({ selector: 'rw-route-stub', template: '' })
+class RouteStub {}
+
+const routes: Routes = [
+  { path: '', component: RouteStub },
+  { path: 'articles/:slug', component: RouteStub },
+  { path: 'profile/:username', component: RouteStub },
+];
 
 // Contract-typed fixture (ADR 0002): the entry shape is the operation's own
 // list-item shape — narrower than the schema's Article (no `body` per item),
@@ -40,6 +53,7 @@ describe('ArticleList', () => {
   ): Promise<void> {
     await TestBed.configureTestingModule({
       imports: [ArticleList],
+      providers: [provideRouter(routes)],
     }).compileComponents();
     fixture = TestBed.createComponent(ArticleList);
     fixture.componentRef.setInput('articles', entries);
@@ -83,6 +97,59 @@ describe('ArticleList', () => {
     );
     expect(chipsOf(0).map((chip) => chip.textContent.trim())).toEqual(['opinating', 'polarbears']);
     expect(chipsOf(1).map((chip) => chip.textContent.trim())).toEqual(['obligations']);
+  });
+
+  it('links every entry title to its Article', async () => {
+    await createList(entriesFixture);
+
+    // The title travels as the library's Link atom: the href is the app's
+    // own articles/:slug route, and the text is the entry's own title.
+    const titleLink = Array.from(
+      host().querySelectorAll<HTMLElement>('.articles li'),
+    )[0]?.querySelector('.entry-title a');
+    expect(titleLink?.getAttribute('href')).toBe('/articles/how-to-opinate-a-polar-bear');
+    expect(titleLink?.textContent.trim()).toBe('How to opinate a polar bear');
+  });
+
+  it('links every byline to the author Profile', async () => {
+    await createList(entriesFixture);
+
+    // Only the username is the link — the sentence around it stays the
+    // entry's own. The anchor's accessible name says Profile, never User
+    // (glossary): the visible text alone ("jake") does not say where it
+    // travels.
+    const bylineLink = Array.from(
+      host().querySelectorAll<HTMLElement>('.articles li'),
+    )[0]?.querySelector('.entry-byline a');
+    expect(bylineLink?.getAttribute('href')).toBe('/profile/jake');
+    expect(bylineLink?.textContent.trim()).toBe('jake');
+    expect(bylineLink?.getAttribute('aria-label')).toBe("View jake's Profile");
+  });
+
+  it('navigates on an ordinary click, and lets modified clicks through', async () => {
+    await createList(entriesFixture);
+    const router = TestBed.inject(Router);
+    const entries = Array.from(host().querySelectorAll<HTMLElement>('.articles li'));
+
+    // A modified click belongs to the browser: not prevented, and the
+    // router does not move — the href's open-in-new-tab behaviour survives
+    // (the shell's own passthrough, on the entry seam).
+    const before = router.url;
+    const ctrlClick = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true });
+    entries[1]?.querySelector('.entry-byline a')?.dispatchEvent(ctrlClick);
+    expect(ctrlClick.defaultPrevented).toBe(false);
+    expect(router.url).toBe(before);
+
+    // An ordinary click cancels the anchor's native navigation and hands
+    // the path to the Router instead.
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    entries[0]?.querySelector('.entry-title a')?.dispatchEvent(click);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(click.defaultPrevented).toBe(true);
+    expect(router.url).toBe('/articles/how-to-opinate-a-polar-bear');
   });
 
   it('hands a Tag pick to the screen that owns the handler', async () => {

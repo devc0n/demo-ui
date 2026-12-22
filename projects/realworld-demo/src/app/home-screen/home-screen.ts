@@ -1,7 +1,9 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
-import { Button, type ButtonVariant } from 'demo-ui';
+import { Router } from '@angular/router';
+import { Button, Link, type ButtonVariant } from 'demo-ui';
 
 import { ArticleList } from '../article-list/article-list';
+import { SERVICE_UNREACHABLE_MESSAGE } from '../failure-copy';
 import {
   ApiTransport,
   ApiTransportError,
@@ -46,10 +48,21 @@ const PAGE_SIZE = 20;
  */
 @Component({
   selector: 'rw-home-screen',
-  imports: [Button, ArticleList],
+  imports: [Button, Link, ArticleList],
   styleUrls: ['./home-screen.css'],
   template: `
-    <h1>Conventions</h1>
+    <div class="screen-header">
+      <h1>Conventions</h1>
+      @if (!signedOut()) {
+        <!-- The writing door (the navigation graph's gap, closed here): a
+             signed-in visitor composes a new Article at /editor; the
+             anonymous visitor gets no door at all — the capability is
+             absent, not denied. -->
+        <lib-link href="/editor" variant="ghost" (click)="navigateTo($event, '/editor')"
+          >New Article</lib-link
+        >
+      }
+    </div>
     @if (!signedOut()) {
       <div class="tabs" role="group" aria-label="Article list">
         <lib-button variant="ghost" (click)="selectTab('feed')">Your Feed</lib-button>
@@ -97,6 +110,7 @@ const PAGE_SIZE = 20;
   `,
 })
 export class HomeScreen {
+  private readonly router = inject(Router);
   private readonly transport = inject(ApiTransport);
   private readonly session = inject(SessionService);
 
@@ -270,12 +284,27 @@ export class HomeScreen {
   }
 
   /**
+   * SPA navigation for the header's New Article door, the shell's own
+   * pattern (App.navigateTo): the anchor's native full-reload navigation is
+   * cancelled and the Router swaps the screen inside the outlet instead.
+   * Modified clicks pass through untouched — the href's open-in-new-tab
+   * behaviour stays intact. Protected, not private: the template binds it.
+   */
+  protected navigateTo(event: MouseEvent, path: string): void {
+    if (event.button !== 0 || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) {
+      return;
+    }
+    event.preventDefault();
+    void this.router.navigate([path]);
+  }
+
+  /**
    * A failure speaks in its own words; one that never reached the API gets
    * the plain-words fallback.
    */
   private messageOf(error: unknown): string {
     return error instanceof ApiTransportError
       ? error.failures.map((failure) => failure.message).join(' ')
-      : 'The service could not be reached. Try again.';
+      : SERVICE_UNREACHABLE_MESSAGE;
   }
 }

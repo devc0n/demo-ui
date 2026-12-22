@@ -30,7 +30,13 @@ function isExternalHref(href: string): boolean {
   imports: [Icon],
   styleUrls: ['./link.css', '../surfaces.css'],
   template: `
-    <a [class]="classes()" [href]="href()" [attr.target]="target()" [attr.rel]="rel()">
+    <a
+      [class]="classes()"
+      [href]="href()"
+      [attr.target]="target()"
+      [attr.rel]="rel()"
+      [attr.aria-label]="ariaLabel()"
+    >
       @if (external()) {
         <lib-icon name="external-link" />
       }
@@ -54,6 +60,15 @@ export class Link {
    * automatically. Opening in a new tab stays the caller's choice.
    */
   readonly target = input<string | null>(null);
+
+  /**
+   * The anchor's accessible name, caller-controlled — the same stance as
+   * target and rel: the Link never invents a name of its own. The
+   * projected label may not say where the link travels (a bare username,
+   * for example); when it does not, the caller supplies a name that
+   * does. null renders no attribute — the visible label stays the name.
+   */
+  readonly ariaLabel = input<string | null>(null);
 
   /**
    * Base class plus one variant class, styled by the Component-tier Design
