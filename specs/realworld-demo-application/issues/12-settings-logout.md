@@ -1,7 +1,7 @@
 ---
 title: 12 — Settings: update the account and log out
 labels: [ready-for-agent]
-status: open
+status: closed
 created: 2026-12-20
 ---
 

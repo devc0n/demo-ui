@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError, type Observable } from 'rxjs';
-import type { components } from '../../../../../contracts/api';
+import type { components, operations } from '../../../../../contracts/api';
 import { ApiTransport, ApiTransportError, type ApiFailure } from './api-transport';
 import { SessionService } from './session';
 
@@ -24,6 +24,59 @@ const newUserFixture: components['schemas']['NewUser'] = {
 const loginUserFixture: components['schemas']['LoginUser'] = {
   email: 'jake@jake.jake',
   password: 'jakejake',
+};
+
+// The account after an update from the settings screen (ticket 12): the
+// public identity has changed; the token stays the session's own.
+const updatedUserFixture: components['schemas']['User'] = {
+  email: 'jake@jake.jake',
+  token: 'token_0162c29ee88663f7d35d8cfa43bd8258',
+  username: 'jake',
+  bio: 'I work at state street',
+  image: 'https://example.com/jake.png',
+};
+
+// The list shape is narrower than the schema's Article (no `body` per item);
+// deriving from the operation keeps the fixture honest about that delta
+// (the pattern contracts/api-consumer.ts records).
+type ArticleListResponse =
+  operations['GetArticles']['responses']['200']['content']['application/json'];
+
+const articleListFixture: ArticleListResponse = {
+  articles: [
+    {
+      slug: 'how-to-opinate-a-polar-bear',
+      title: 'How to opinate a polar bear',
+      description: 'A fun quest for the whole family.',
+      tagList: ['opinating', 'polarbears'],
+      createdAt: '2026-12-21T10:00:00.000Z',
+      updatedAt: '2026-12-21T10:00:00.000Z',
+      favorited: false,
+      favoritesCount: 0,
+      author: { username: 'jake', bio: null, image: null, following: false },
+    },
+  ],
+  articlesCount: 1,
+};
+
+const articleFixture: components['schemas']['Article'] = {
+  slug: 'how-to-build-an-editor',
+  title: 'How to build an editor',
+  description: 'A field-by-field guide to the article editor.',
+  body: 'Every form starts with a model.',
+  tagList: ['editor', 'angular'],
+  createdAt: '2026-12-20T09:00:00.000Z',
+  updatedAt: '2026-12-20T09:00:00.000Z',
+  favorited: false,
+  favoritesCount: 0,
+  author: { username: 'jake', bio: null, image: null, following: false },
+};
+
+const newArticleFixture: components['schemas']['NewArticle'] = {
+  title: 'How to build an editor',
+  description: 'A field-by-field guide to the article editor.',
+  body: 'Every form starts with a model.',
+  tagList: ['editor', 'angular'],
 };
 
 /** What the transport actually put on the wire, as the fake saw it. */
@@ -55,6 +108,21 @@ class FakeHttpClient {
     this.sent.push({ url, body, headers: options?.headers });
     return this.response as Observable<T>;
   }
+
+  put<T>(
+    url: string,
+    body: unknown,
+    options?: { headers?: { Authorization: string } },
+  ): Observable<T> {
+    this.sent.push({ url, body, headers: options?.headers });
+    return this.response as Observable<T>;
+  }
+
+  get<T>(url: string, options?: { headers?: { Authorization: string } }): Observable<T> {
+    // A GET travels without a body; the record keeps one shape for both verbs.
+    this.sent.push({ url, body: undefined, headers: options?.headers });
+    return this.response as Observable<T>;
+  }
 }
 
 /**
@@ -62,9 +130,7 @@ class FakeHttpClient {
  * a transport that resolved, or rejected with something else, is a broken
  * boundary and must not pass silently.
  */
-async function rejectedWithTransportError(
-  promise: Promise<components['schemas']['User']>,
-): Promise<ApiTransportError> {
+async function rejectedWithTransportError<T>(promise: Promise<T>): Promise<ApiTransportError> {
   const thrown = await promise.then(
     () => null,
     (error: unknown) => error,
@@ -226,47 +292,198 @@ describe('ApiTransport', () => {
     expect(thrown).toBeInstanceOf(Error);
     expect((thrown as Error).message).toBe('the socket said nothing');
   });
+
+  // --- feed domain (ticket 07) ---
+
+  it('lists a page of Articles with the pagination parameters on the wire', async () => {
+    fake.response = of(articleListFixture);
+    const page = await transport.listArticles({ offset: 0, limit: 20 });
+    // The envelope is the payload itself — no wrapper to unwrap.
+    expect(page).toEqual(articleListFixture);
+    const request = onlyRequest();
+    expect(request.url).toBe('https://api.realworld.show/api/articles?offset=0&limit=20');
+    // Signed out: the global list travels without a token, and none is invented.
+    expect(request.headers?.Authorization).toBeUndefined();
+  });
+
+  it('carries the Tag filter on the list query', async () => {
+    fake.response = of(articleListFixture);
+    await transport.listArticles({ tag: 'polarbears', offset: 10, limit: 20 });
+    expect(onlyRequest().url).toBe(
+      'https://api.realworld.show/api/articles?offset=10&limit=20&tag=polarbears',
+    );
+  });
+
+  it('lists the personal Feed from the feed endpoint, with the session token', async () => {
+    // The Feed endpoint requires the session (glossary: Feed): the token the
+    // transport injects is the same opaque `Token` scheme as everywhere else.
+    TestBed.inject(SessionService).signIn(userFixture);
+    fake.response = of(articleListFixture);
+    const page = await transport.listFeed({ offset: 20, limit: 20 });
+    expect(page).toEqual(articleListFixture);
+    const request = onlyRequest();
+    expect(request.url).toBe('https://api.realworld.show/api/articles/feed?offset=20&limit=20');
+    expect(request.headers?.Authorization).toBe(`Token ${userFixture.token}`);
+  });
+
+  it('lists the available Tags', async () => {
+    fake.response = of({ tags: ['opinating', 'polarbears'] });
+    const tags = await transport.listTags();
+    expect(tags).toEqual(['opinating', 'polarbears']);
+    expect(onlyRequest().url).toBe('https://api.realworld.show/api/tags');
+  });
+
+  it('maps a failed list request the same way as any other call', async () => {
+    fake.response = throwError(
+      () =>
+        new HttpErrorResponse({
+          status: 422,
+          statusText: 'Unprocessable Entity',
+          error: { errors: { tag: ['is invalid'] } },
+        }),
+    );
+    const error = await rejectedWithTransportError(
+      transport.listArticles({ offset: 0, limit: 20 }),
+    );
+    expect(error.failures).toEqual([{ field: null, message: 'is invalid' }]);
+  });
+
+  // --- editor domain (ticket 10) ---
+
+  it('fetches one article by slug and returns the Article', async () => {
+    fake.response = of({ article: articleFixture });
+    const article = await transport.getArticle('how-to-build-an-editor');
+    expect(article).toEqual(articleFixture);
+    const request = onlyRequest();
+    expect(request.url).toBe('https://api.realworld.show/api/articles/how-to-build-an-editor');
+    // A plain GET carries no body.
+    expect(request.body).toBeUndefined();
+    // Signed out: there is no token to inject, and none may be invented.
+    expect(request.headers?.Authorization).toBeUndefined();
+  });
+
+  it('publishes a new article through the articles endpoint, carrying the session token', async () => {
+    // The token is opaque (glossary: User): publishing travels under `Token`,
+    // and the draft rides in the contract's envelope.
+    TestBed.inject(SessionService).signIn(userFixture);
+    fake.response = of({ article: articleFixture });
+    const article = await transport.createArticle(newArticleFixture);
+    expect(article).toEqual(articleFixture);
+    const request = onlyRequest();
+    expect(request.url).toBe('https://api.realworld.show/api/articles');
+    expect(request.body).toEqual({ article: newArticleFixture });
+    expect(request.headers?.Authorization).toBe(`Token ${userFixture.token}`);
+  });
+
+  it('revises the article under its slug with the envelope body', async () => {
+    const changes: components['schemas']['UpdateArticle'] = { title: 'A revised title' };
+    fake.response = of({ article: articleFixture });
+    const article = await transport.updateArticle('how-to-build-an-editor', changes);
+    expect(article).toEqual(articleFixture);
+    const request = onlyRequest();
+    expect(request.url).toBe('https://api.realworld.show/api/articles/how-to-build-an-editor');
+    expect(request.body).toEqual({ article: changes });
+  });
+
+  it('maps an article rejection onto a fieldless failure', async () => {
+    // An article's error keys are not sign-in form fields: the failure
+    // belongs to the whole request, and speaks without a field.
+    fake.response = throwError(
+      () =>
+        new HttpErrorResponse({
+          status: 403,
+          statusText: 'Forbidden',
+          error: { errors: { article: ['is forbidden'] } },
+        }),
+    );
+    const error = await rejectedWithTransportError(
+      transport.updateArticle('how-to-build-an-editor', { title: 'x' }),
+    );
+    expect(error.failures).toEqual([{ field: null, message: 'is forbidden' }]);
+  });
+
+  // --- account domain (ticket 12: the settings screen) ---
+
+  it('reads the current User from the user endpoint, carrying the session token', async () => {
+    // The settings screen starts from the canonical account (GET /user):
+    // the envelope arrives, the transport unwraps it, and the token goes
+    // on the wire exactly as stored — opaque, under the `Token` scheme.
+    TestBed.inject(SessionService).signIn(userFixture);
+    fake.response = of({ user: updatedUserFixture });
+    const user = await transport.getCurrentUser();
+    expect(user).toEqual(updatedUserFixture);
+    const request = onlyRequest();
+    expect(request.url).toBe('https://api.realworld.show/api/user');
+    expect(request.headers?.Authorization).toBe(`Token ${userFixture.token}`);
+  });
+
+  it('maps a stale-token failure on the current-user read onto the form root', async () => {
+    // An invalid token is the API's way of saying the session no longer
+    // works; the envelope key has no form field, so the failure speaks
+    // with the API's own message at the root.
+    TestBed.inject(SessionService).signIn(userFixture);
+    fake.response = throwError(
+      () =>
+        new HttpErrorResponse({
+          status: 401,
+          statusText: 'Unauthorized',
+          error: { errors: { token: ['is missing'] } },
+        }),
+    );
+    const error = await rejectedWithTransportError(transport.getCurrentUser());
+    expect(error.failures).toEqual([{ field: null, message: 'is missing' }]);
+  });
+
+  it('updates the account through the user endpoint with the envelope body', async () => {
+    // The settings update (PUT /user) travels enveloped — { "user": … } —
+    // and the response's canonical User is what the session stores.
+    TestBed.inject(SessionService).signIn(userFixture);
+    fake.response = of({ user: updatedUserFixture });
+    const changes: components['schemas']['UpdateUser'] = {
+      username: 'jake',
+      email: 'jake@jake.jake',
+      bio: 'I work at state street',
+      image: 'https://example.com/jake.png',
+    };
+    const user = await transport.updateUser(changes);
+    expect(user).toEqual(updatedUserFixture);
+    const request = onlyRequest();
+    expect(request.url).toBe('https://api.realworld.show/api/user');
+    expect(request.body).toEqual({ user: changes });
+    expect(request.headers?.Authorization).toBe(`Token ${userFixture.token}`);
+  });
+
+  it('maps a taken-username failure from the update onto the username field', async () => {
+    // A rejected update arrives mapped onto the field the visitor can fix,
+    // the same way a rejected registration does.
+    TestBed.inject(SessionService).signIn(userFixture);
+    fake.response = throwError(
+      () =>
+        new HttpErrorResponse({
+          status: 422,
+          statusText: 'Unprocessable Entity',
+          error: { errors: { username: ['has already been taken'] } },
+        }),
+    );
+    const error = await rejectedWithTransportError(transport.updateUser({ username: 'jake' }));
+    expect(error.failures).toEqual([{ field: 'username', message: 'has already been taken' }]);
+  });
 });
 
 /**
- * The transport's GET side of the fake: records the URL and headers it sent
- * and replays a canned response — the article domain reads, the auth domain
- * writes, and this file's original fake only ever wrote.
+ * The article domain reads (ticket 08): the editor's tests above pin the
+ * getArticle envelope, the wire and the silent authorization — this block
+ * pins the two paths the article detail screen rides on top of them: the
+ * session token on the read once signed in, and the rejection when the
+ * Article does not exist (the screen answers one by saying so).
  */
-class FakeGetHttpClient {
-  /** What the transport actually put on the wire, as the fake saw it. */
-  readonly sent: { url: string; headers: { Authorization: string } | undefined }[] = [];
-  response: Observable<unknown> = of(null);
-
-  get<T>(url: string, options?: { headers?: { Authorization: string } }): Observable<T> {
-    this.sent.push({ url, headers: options?.headers });
-    return this.response as Observable<T>;
-  }
-}
-
-// Contract-typed fixture (ADR 0002): the Article the article domain reads is
-// the contract's exact full shape — body included (the list shape carries
-// none), author carried as the nested Profile.
-const articleFixture: components['schemas']['Article'] = {
-  slug: 'how-to-npm',
-  title: 'How to npm',
-  description: 'Everything about publishing packages.',
-  body: '# How to npm\n\nPublish with `npm publish`.',
-  tagList: ['npm'],
-  createdAt: '2026-12-20T09:00:00.000Z',
-  updatedAt: '2026-12-20T09:00:00.000Z',
-  favorited: false,
-  favoritesCount: 3,
-  author: { username: 'jake', bio: null, image: null, following: false },
-};
-
 describe('ApiTransport — article domain (ticket 08)', () => {
-  let fake: FakeGetHttpClient;
+  let fake: FakeHttpClient;
   let transport: ApiTransport;
 
   beforeEach(async () => {
     localStorage.clear();
-    fake = new FakeGetHttpClient();
+    fake = new FakeHttpClient();
     await TestBed.configureTestingModule({
       providers: [{ provide: HttpClient, useValue: fake }],
     }).compileComponents();
@@ -274,7 +491,7 @@ describe('ApiTransport — article domain (ticket 08)', () => {
   });
 
   /** The single request the transport sent, or a loud failure. */
-  function onlyRequest(): { url: string; headers: { Authorization: string } | undefined } {
+  function onlyRequest(): SentRequest {
     const [request] = fake.sent;
     if (request === undefined) {
       throw new Error('The transport sent no request');
@@ -282,24 +499,16 @@ describe('ApiTransport — article domain (ticket 08)', () => {
     return request;
   }
 
-  it('fetches the Article by slug and unwraps the envelope', async () => {
-    fake.response = of({ article: articleFixture });
-    const article = await transport.getArticle('how-to-npm');
-    // The generated types do not carry the wrapper: the transport unwraps it.
-    expect(article).toEqual(articleFixture);
-    const request = onlyRequest();
-    expect(request.url).toBe('https://api.realworld.show/api/articles/how-to-npm');
-    // Signed out: there is no token to inject, and none may be invented.
-    expect(request.headers?.Authorization).toBeUndefined();
-  });
-
   it('carries the session token on the article read once signed in', async () => {
     // The same one typed door signs every request out: the token rides the
     // GET exactly as it rides the POSTs (opaque, `Token`, never `Bearer`).
     TestBed.inject(SessionService).signIn(userFixture);
     fake.response = of({ article: articleFixture });
-    await transport.getArticle('how-to-npm');
-    expect(onlyRequest().headers?.Authorization).toBe(`Token ${userFixture.token}`);
+    const article = await transport.getArticle(articleFixture.slug);
+    expect(article).toEqual(articleFixture);
+    const request = onlyRequest();
+    expect(request.url).toBe(`https://api.realworld.show/api/articles/${articleFixture.slug}`);
+    expect(request.headers?.Authorization).toBe(`Token ${userFixture.token}`);
   });
 
   it('rejects a missing Article through the same error door', async () => {
@@ -311,15 +520,7 @@ describe('ApiTransport — article domain (ticket 08)', () => {
           error: { errors: { resource: ['not found'] } },
         }),
     );
-    const error = await transport.getArticle('no-such-article').then(
-      () => null,
-      (thrown: unknown) => thrown,
-    );
-    if (!(error instanceof ApiTransportError)) {
-      throw new Error(
-        `The transport did not reject with an ApiTransportError (got ${String(error)})`,
-      );
-    }
+    const error = await rejectedWithTransportError(transport.getArticle('no-such-article'));
     expect(error.failures).toEqual([{ field: null, message: 'not found' }]);
   });
 });

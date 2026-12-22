@@ -1,0 +1,90 @@
+/*
+ * The home screen's own styles, on the Semantic tier only (ADR 0001): every
+ * value is a token from the library's Styles entry (demo-ui/styles), never a
+ * raw color, spacing or font size. The muted pair carries the secondary text
+ * (description, byline, notices); the library audits it at WCAG AA in both
+ * Themes, and jsdom cannot compute contrast — so the hand audit is the
+ * library's, inherited here.
+ */
+
+:host {
+  display: block;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+  color: var(--foreground);
+}
+
+h1 {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-lg);
+}
+
+.tabs {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.feed-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+}
+
+.tag-filters {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: var(--space-2);
+}
+
+.list-column {
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.loading,
+.list-error,
+.tags-error,
+.empty {
+  margin: 0 0 var(--space-4);
+  color: var(--muted-foreground);
+}
+
+.articles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.entry-title {
+  margin: 0;
+  font-size: var(--font-size-base);
+}
+
+.entry-description,
+.entry-byline {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
+.entry-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pagination {
+  display: flex;
+  gap: var(--space-3);
+}
