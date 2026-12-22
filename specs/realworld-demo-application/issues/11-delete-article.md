@@ -1,7 +1,7 @@
 ---
 title: 11 — Author deletes their own Article
 labels: [ready-for-agent]
-status: open
+status: closed
 created: 2026-12-20
 ---
 
