@@ -15,8 +15,21 @@
   color: var(--foreground);
 }
 
-h1 {
+/*
+ * The screen's header row: the title on the left, the signed-in visitor's
+ * New Article door on the right — the same ghost surface the shell's
+ * header navigation wears.
+ */
+.screen-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
   margin: 0 0 var(--space-4);
+}
+
+.screen-header h1 {
+  margin: 0;
   font-size: var(--font-size-lg);
 }
 

@@ -1,9 +1,11 @@
 /*
- * The Article-list presentation's own styles (ticket 13), on the Semantic
- * tier only (ADR 0001): every value is a token from the library's Styles
- * entry (demo-ui/styles), never a raw color, spacing or font size. These
- * are the home feed's entry styles, lifted verbatim with the design — one
- * list design, styled in one place.
+ * The Article-list presentation's own styles (ticket 13), styled through
+ * Design tokens (ADR 0001): every visual value is a token from the
+ * library's Styles entry (demo-ui/styles), never a raw color, spacing or
+ * font size. The one exception is structural, like the atoms' hairlines:
+ * the entry links' retune below resets Link's reserved chrome rather than
+ * choosing a value. These are the home feed's entry styles, lifted
+ * verbatim with the design — one list design, styled in one place.
  */
 
 .articles {
@@ -24,6 +26,23 @@
 .entry-title {
   margin: 0;
   font-size: var(--font-size-base);
+}
+
+/*
+ * The entry's own doors (the navigation graph's gap, closed at this seam)
+ * ride the library's Link atom — whose geometry is Button's pill on an
+ * anchor. Inside the entry that pill would shrink the title below the
+ * description and indent it out of alignment, so the seam retunes Link's
+ * Component-tier knob (link.css: "consumers retune it by editing tokens
+ * alone"): the font size rides the Semantic scale, and the box collapse —
+ * auto height, zero inline padding — resets reserved chrome the way the
+ * atoms' hairlines are structural (ADR 0001), not chosen.
+ */
+.entry-title lib-link,
+.entry-byline lib-link {
+  --lib-link-font-size: var(--font-size-base);
+  --lib-link-height: auto;
+  --lib-link-padding-inline: 0;
 }
 
 .entry-description,

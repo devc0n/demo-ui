@@ -1,4 +1,6 @@
+import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router, type Routes } from '@angular/router';
 import { axe } from 'vitest-axe';
 import type { components, operations } from '../../../../../contracts/api';
 import { HomeScreen } from './home-screen';
@@ -78,6 +80,16 @@ const feedPageFixture: ArticleListResponse = {
 
 const emptyPageFixture: ArticleListResponse = { articles: [], articlesCount: 0 };
 
+/** A blank route target: the New Article navigation assertion reads the
+ * URL the router landed on, not the screen it rendered. */
+@Component({ selector: 'rw-route-stub', template: '' })
+class RouteStub {}
+
+const routes: Routes = [
+  { path: '', component: RouteStub },
+  { path: 'editor', component: RouteStub },
+];
+
 /**
  * The screen's one fake — the transport boundary. Each list method records
  * the query the screen composed and replays the outcome the test arms; the
@@ -142,6 +154,7 @@ describe('HomeScreen', () => {
     await TestBed.configureTestingModule({
       imports: [HomeScreen],
       providers: [
+        provideRouter(routes),
         {
           provide: ApiTransport,
           useValue: fake satisfies Pick<ApiTransport, 'listArticles' | 'listFeed' | 'listTags'>,
@@ -177,6 +190,17 @@ describe('HomeScreen', () => {
       throw new Error(`The screen renders no button labelled "${label}"`);
     }
     return button;
+  }
+
+  /** The link whose rendered label is exactly this, or a loud failure. */
+  function linkWithLabel(fixture: ComponentFixture<HomeScreen>, label: string): HTMLAnchorElement {
+    const link = Array.from(host(fixture).querySelectorAll('a')).find(
+      (candidate) => candidate.textContent.trim() === label,
+    );
+    if (link === undefined) {
+      throw new Error(`The screen renders no link labelled "${label}"`);
+    }
+    return link;
   }
 
   /** The Tag chips the sidebar offers, in rendered order. */
@@ -337,6 +361,36 @@ describe('HomeScreen', () => {
     const fixture = await createScreen(true);
     expect(buttonWithLabel(fixture, 'Your Feed')).toBeTruthy();
     expect(buttonWithLabel(fixture, 'Global')).toBeTruthy();
+  });
+
+  it('offers a signed-in visitor the New Article door, and it travels to the editor', async () => {
+    // A stored session (glossary: User) earns the writing door.
+    const fixture = await createScreen(true);
+    const router = TestBed.inject(Router);
+
+    // The link rides the library's Link atom: the href is the app's own
+    // editor route — the click travels like the shell's header links do.
+    const link = linkWithLabel(fixture, 'New Article');
+    expect(link.getAttribute('href')).toBe('/editor');
+
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    link.dispatchEvent(click);
+    await settle(fixture);
+
+    expect(click.defaultPrevented).toBe(true);
+    expect(router.url).toBe('/editor');
+  });
+
+  it('offers no New Article door to an anonymous visitor', async () => {
+    const fixture = await createScreen();
+
+    // The DOM proves the absence: a visitor without a session gets no
+    // writing door at all — the capability is absent, not denied.
+    expect(
+      Array.from(host(fixture).querySelectorAll('a')).some(
+        (link) => link.textContent.trim() === 'New Article',
+      ),
+    ).toBe(false);
   });
 
   it('switches a signed-in User to the personal Feed and back', async () => {

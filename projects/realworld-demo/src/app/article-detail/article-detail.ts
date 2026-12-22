@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Button } from 'demo-ui';
+import { Button, Link } from 'demo-ui';
 import type { components } from '../../../../../contracts/api';
 import { ApiTransport, ApiTransportError } from '../session/api-transport';
 import { SessionService } from '../session/session';
@@ -44,7 +44,7 @@ import { renderArticleBody } from './article-body';
  */
 @Component({
   selector: 'rw-article-detail',
-  imports: [NgOptimizedImage, Button, ArticleComments],
+  imports: [NgOptimizedImage, Button, Link, ArticleComments],
   styleUrl: './article-detail.css',
   template: `
     @if (loadFailed()) {
@@ -68,7 +68,18 @@ import { renderArticleBody } from './article-body';
           />
         }
         <div class="author-info">
-          <p class="author-name">{{ loaded.author.username }}</p>
+          <!-- The byline is the Profile's door — reading asks for no
+               session, so every visitor gets it. The accessible name says
+               Profile, never User (glossary). -->
+          <p class="author-name">
+            <lib-link
+              [href]="'/profile/' + loaded.author.username"
+              variant="ghost"
+              [ariaLabel]="profileLinkLabel(loaded.author.username)"
+              (click)="openProfile($event, loaded.author.username)"
+              >{{ loaded.author.username }}</lib-link
+            >
+          </p>
           @if (loaded.author.bio !== null) {
             <p class="author-bio">{{ loaded.author.bio }}</p>
           }
@@ -88,6 +99,16 @@ import { renderArticleBody } from './article-body';
           </lib-button>
         }
         @if (isAuthor()) {
+          <!-- The author revises their own work at the editor's revision
+               route — the same ownership gate as the retraction: a reader
+               who is not the author sees no control at all. -->
+          <lib-link
+            class="article-edit"
+            [href]="'/editor/' + slug"
+            variant="outline"
+            (click)="openEditor($event, slug)"
+            >Edit</lib-link
+          >
           <!-- The author's retraction of their own work wears the
                destructive role (ticket 11): the same pairing the sign-in
                screen's failure text audits, per its contrast precedent. -->
@@ -215,5 +236,43 @@ export class ArticleDetail {
       return error.failures[0]?.message ?? 'The Article could not be deleted.';
     }
     return 'The Article could not be deleted. Try again.';
+  }
+
+  /** Open the author Profile at their profile route — a Profile, never a
+   * User (glossary). Every reader gets the door: reading asks for no
+   * session. */
+  protected openProfile(event: MouseEvent, username: string): void {
+    this.navigateTo(event, `/profile/${username}`);
+  }
+
+  /** Revise this Article at the editor's revision route. The Edit control
+   * renders only behind the author's gate; the route it travels is this
+   * very Article's — the route's slug, not an invented one. */
+  protected openEditor(event: MouseEvent, slug: string): void {
+    this.navigateTo(event, `/editor/${slug}`);
+  }
+
+  /**
+   * The accessible name of a Profile link: the anchor's visible text is
+   * only the username, and the name says where it travels — in the
+   * glossary's words (Profile, never User).
+   */
+  protected profileLinkLabel(username: string): string {
+    return `View ${username}'s Profile`;
+  }
+
+  /**
+   * SPA navigation for the page's doors, the shell's own pattern
+   * (App.navigateTo): the anchor's native full-reload navigation is
+   * cancelled and the Router swaps the screen inside the outlet instead.
+   * Modified clicks pass through untouched — the href's open-in-new-tab
+   * behaviour stays intact.
+   */
+  private navigateTo(event: MouseEvent, path: string): void {
+    if (event.button !== 0 || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) {
+      return;
+    }
+    event.preventDefault();
+    void this.router.navigate([path]);
   }
 }

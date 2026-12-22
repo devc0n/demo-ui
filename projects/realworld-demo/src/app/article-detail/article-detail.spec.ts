@@ -209,6 +209,9 @@ describe('ArticleDetail', () => {
         provideRouter([
           { path: '', component: HostStub },
           { path: 'articles/:slug', component: ArticleDetail },
+          // The revision route the author's Edit control travels to: the
+          // navigation assertion reads the URL, not the screen.
+          { path: 'editor/:slug', component: HostStub },
         ]),
         {
           provide: ApiTransport,
@@ -311,6 +314,20 @@ describe('ArticleDetail', () => {
     expect(host().querySelector('.author-bio')?.textContent).toBe('I write about publishing.');
   });
 
+  it('links the author Profile at the profile route, for every reader', async () => {
+    await openArticle();
+
+    // The byline is the Profile's door — reading asks for no session, so
+    // the link is offered to every visitor. The href is the canonical
+    // profile route, and the accessible name says Profile, never User
+    // (glossary): the visible text alone ("jake") does not say where it
+    // travels.
+    const link = host().querySelector('.author-name a');
+    expect(link?.getAttribute('href')).toBe('/profile/jake');
+    expect(link?.textContent).toBe('jake');
+    expect(link?.getAttribute('aria-label')).toBe("View jake's Profile");
+  });
+
   it('displays the Favorite count', async () => {
     await openArticle();
 
@@ -386,6 +403,70 @@ describe('ArticleDetail', () => {
         // The signed-in DOM carries the engagement controls: the same
         // accessibility bar applies to them.
         expect(await axe(host())).toHaveNoViolations();
+      });
+    });
+  });
+
+  describe("the author's Edit control", () => {
+    /** The Edit control's anchor, or a loud failure — a missing link is a broken screen. */
+    function editControl(): HTMLAnchorElement {
+      const control = host().querySelector<HTMLAnchorElement>('.article-edit a');
+      if (control === null) {
+        throw new Error('The screen renders no Edit control');
+      }
+      return control;
+    }
+
+    /** Press the control the way an author does, and let it settle. */
+    async function pressEdit(): Promise<void> {
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+      editControl().dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+
+    it('offers the control to no signed-out reader', async () => {
+      await openArticle();
+
+      // The DOM proves the absence: a visitor without a session gets no
+      // Edit control to press.
+      expect(host().querySelector('.article-edit')).toBeNull();
+    });
+
+    describe('signed in as the author', () => {
+      beforeEach(async () => {
+        // The fixture Article's author is jake (the session's reader): the
+        // Edit control belongs to this screen's signed-in author.
+        TestBed.inject(SessionService).signIn(userFixture);
+        await openArticle();
+      });
+
+      it("offers Edit on the author's own Article, and it travels to the revision route", async () => {
+        const edit = editControl();
+        expect(edit.textContent).toContain('Edit');
+        // The href is the revision route for this very Article — the route's
+        // slug, not an invented one.
+        expect(edit.getAttribute('href')).toBe('/editor/how-to-npm');
+
+        await pressEdit();
+
+        expect(TestBed.inject(Router).url).toBe('/editor/how-to-npm');
+      });
+    });
+
+    describe('signed in as a reader who is not the author', () => {
+      beforeEach(async () => {
+        // mary did not write the fixture Article.
+        TestBed.inject(SessionService).signIn(otherReaderFixture);
+        await openArticle();
+      });
+
+      it('sees no Edit control — the capability is absent, not denied', () => {
+        // The DOM proves the absence: the control never renders over
+        // another Profile's Article, so there is no element to tamper
+        // into existence.
+        expect(host().querySelector('.article-edit')).toBeNull();
       });
     });
   });
