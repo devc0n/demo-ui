@@ -85,6 +85,22 @@ h1 {
 }
 
 /*
+ * The engagement row (ticket 09): the Favorite count beside the reader's
+ * own toggle, on the same rhythm the author row uses. The count yields its
+ * line to the toggle — the control hugs the number it changes.
+ */
+.engagement {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+}
+
+.favorite-toggle {
+  margin-inline-start: auto;
+}
+
+/*
  * The failure text wears the destructive role — the same --destructive on
  * the page background pairing the sign-in screen's failure text uses,
  * whose hand-audited contrast figures (4.88:1 light, 4.05:1 dark, both
