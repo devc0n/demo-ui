@@ -11,7 +11,10 @@ import { authGuard } from './session/auth-guard';
  * writes or revises articles — at /editor a new article is written, at
  * /editor/:slug an existing one is revised. The article detail (ticket 08)
  * reads one Article at /articles/:slug, open to every visitor: reading
- * asks for no session. RealWorld's canonical feature routes lazy-load
+ * asks for no session. The Profile (ticket 13) shows one user's public
+ * face at /profile/:username — the Articles they wrote by default, the
+ * Articles they favorited at the favorites sub-route — and likewise asks
+ * for no session. RealWorld's canonical feature routes lazy-load
  * their screens, keeping this initial chunk small.
  */
 export const routes: Routes = [
@@ -45,5 +48,20 @@ export const routes: Routes = [
   {
     path: 'articles/:slug',
     loadComponent: () => import('./article-detail/article-detail').then((m) => m.ArticleDetail),
+  },
+  // The Profile's public face (ticket 13): the canonical profile route, its
+  // default view the Articles the Profile has written; the canonical
+  // favorites sub-route lists the Articles it has favorited. One screen
+  // design serves both — the route's data names the view, and the router
+  // binds it (with component input binding) to the screen's input.
+  {
+    path: 'profile/:username',
+    data: { view: 'written' },
+    loadComponent: () => import('./profile-screen/profile-screen').then((m) => m.ProfileScreen),
+  },
+  {
+    path: 'profile/:username/favorites',
+    data: { view: 'favorites' },
+    loadComponent: () => import('./profile-screen/profile-screen').then((m) => m.ProfileScreen),
   },
 ];
