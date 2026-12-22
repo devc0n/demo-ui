@@ -36,6 +36,24 @@ h1 {
   color: var(--muted-foreground);
 }
 
+/*
+ * The follow control (ticket 14): the button wears the library's own
+ * surfaces — only its placement is the screen's own, a breath of space
+ * below the Profile's face. The failure wears the destructive role the
+ * account update's does (settings-screen.css): the action the visitor just
+ * took is what failed — the same audited token pair, re-skinned per Theme.
+ */
+.follow-toggle {
+  display: inline-block;
+  margin: 0 0 var(--space-4);
+}
+
+.follow-error {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-sm);
+  color: var(--destructive);
+}
+
 .tabs {
   display: flex;
   gap: var(--space-2);
