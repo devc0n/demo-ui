@@ -469,3 +469,58 @@ describe('ApiTransport', () => {
     expect(error.failures).toEqual([{ field: 'username', message: 'has already been taken' }]);
   });
 });
+
+/**
+ * The article domain reads (ticket 08): the editor's tests above pin the
+ * getArticle envelope, the wire and the silent authorization — this block
+ * pins the two paths the article detail screen rides on top of them: the
+ * session token on the read once signed in, and the rejection when the
+ * Article does not exist (the screen answers one by saying so).
+ */
+describe('ApiTransport — article domain (ticket 08)', () => {
+  let fake: FakeHttpClient;
+  let transport: ApiTransport;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    fake = new FakeHttpClient();
+    await TestBed.configureTestingModule({
+      providers: [{ provide: HttpClient, useValue: fake }],
+    }).compileComponents();
+    transport = TestBed.inject(ApiTransport);
+  });
+
+  /** The single request the transport sent, or a loud failure. */
+  function onlyRequest(): SentRequest {
+    const [request] = fake.sent;
+    if (request === undefined) {
+      throw new Error('The transport sent no request');
+    }
+    return request;
+  }
+
+  it('carries the session token on the article read once signed in', async () => {
+    // The same one typed door signs every request out: the token rides the
+    // GET exactly as it rides the POSTs (opaque, `Token`, never `Bearer`).
+    TestBed.inject(SessionService).signIn(userFixture);
+    fake.response = of({ article: articleFixture });
+    const article = await transport.getArticle(articleFixture.slug);
+    expect(article).toEqual(articleFixture);
+    const request = onlyRequest();
+    expect(request.url).toBe(`https://api.realworld.show/api/articles/${articleFixture.slug}`);
+    expect(request.headers?.Authorization).toBe(`Token ${userFixture.token}`);
+  });
+
+  it('rejects a missing Article through the same error door', async () => {
+    fake.response = throwError(
+      () =>
+        new HttpErrorResponse({
+          status: 404,
+          statusText: 'Not Found',
+          error: { errors: { resource: ['not found'] } },
+        }),
+    );
+    const error = await rejectedWithTransportError(transport.getArticle('no-such-article'));
+    expect(error.failures).toEqual([{ field: null, message: 'not found' }]);
+  });
+});

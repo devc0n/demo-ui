@@ -9,8 +9,10 @@ import { authGuard } from './session/auth-guard';
  * (ticket 06), and the real settings screen lands with ticket 12. The
  * editor (ticket 10) is guarded the same way: only a signed-in visitor
  * writes or revises articles — at /editor a new article is written, at
- * /editor/:slug an existing one is revised. RealWorld's canonical feature
- * routes lazy-load their screens, keeping this initial chunk small.
+ * /editor/:slug an existing one is revised. The article detail (ticket 08)
+ * reads one Article at /articles/:slug, open to every visitor: reading
+ * asks for no session. RealWorld's canonical feature routes lazy-load
+ * their screens, keeping this initial chunk small.
  */
 export const routes: Routes = [
   {
@@ -39,5 +41,9 @@ export const routes: Routes = [
     path: 'editor/:slug',
     canActivate: [authGuard],
     loadComponent: () => import('./editor-screen/editor-screen').then((m) => m.EditorScreen),
+  },
+  {
+    path: 'articles/:slug',
+    loadComponent: () => import('./article-detail/article-detail').then((m) => m.ArticleDetail),
   },
 ];
