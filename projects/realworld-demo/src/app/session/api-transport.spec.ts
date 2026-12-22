@@ -79,6 +79,21 @@ const newArticleFixture: components['schemas']['NewArticle'] = {
   tagList: ['editor', 'angular'],
 };
 
+// The Comment the conversation runs on (ADR 0002): the contract's exact
+// shape — the author rides inside as a Profile, the way Comments name
+// their authors (glossary).
+const commentFixture: components['schemas']['Comment'] = {
+  id: 1,
+  createdAt: '2026-12-21T10:00:00.000Z',
+  updatedAt: '2026-12-21T10:00:00.000Z',
+  body: 'A first comment.',
+  author: { username: 'jake', bio: null, image: null, following: false },
+};
+
+const newCommentFixture: components['schemas']['NewComment'] = {
+  body: 'A first comment.',
+};
+
 /** What the transport actually put on the wire, as the fake saw it. */
 interface SentRequest {
   url: string;
@@ -120,6 +135,11 @@ class FakeHttpClient {
 
   get<T>(url: string, options?: { headers?: { Authorization: string } }): Observable<T> {
     // A GET travels without a body; the record keeps one shape for both verbs.
+    this.sent.push({ url, body: undefined, headers: options?.headers });
+    return this.response as Observable<T>;
+  }
+  delete<T>(url: string, options?: { headers?: { Authorization: string } }): Observable<T> {
+    // A DELETE travels without a body; the record keeps one shape for all verbs.
     this.sent.push({ url, body: undefined, headers: options?.headers });
     return this.response as Observable<T>;
   }
@@ -467,6 +487,93 @@ describe('ApiTransport', () => {
     );
     const error = await rejectedWithTransportError(transport.updateUser({ username: 'jake' }));
     expect(error.failures).toEqual([{ field: 'username', message: 'has already been taken' }]);
+  });
+
+  // --- engagement domain (ticket 09) ---
+
+  it('lists the Comments of an Article from the comments endpoint', async () => {
+    // Reading the conversation asks for no session — the contract marks the
+    // comments GET auth-optional — so the list travels without a token.
+    fake.response = of({ comments: [commentFixture] });
+    const comments = await transport.listComments('how-to-npm');
+    expect(comments).toEqual([commentFixture]);
+    const request = onlyRequest();
+    expect(request.url).toBe('https://api.realworld.show/api/articles/how-to-npm/comments');
+    expect(request.body).toBeUndefined();
+    expect(request.headers?.Authorization).toBeUndefined();
+  });
+
+  it('creates a Comment through the comments endpoint with the envelope body, carrying the session token', async () => {
+    // Writing a Comment requires the session (glossary: Comment): the body
+    // rides in the contract's envelope — { "comment": … } — under the
+    // opaque `Token` scheme, never `Bearer`.
+    TestBed.inject(SessionService).signIn(userFixture);
+    fake.response = of({ comment: commentFixture });
+    const comment = await transport.createComment('how-to-npm', newCommentFixture);
+    expect(comment).toEqual(commentFixture);
+    const request = onlyRequest();
+    expect(request.url).toBe('https://api.realworld.show/api/articles/how-to-npm/comments');
+    expect(request.body).toEqual({ comment: newCommentFixture });
+    expect(request.headers?.Authorization).toBe(`Token ${userFixture.token}`);
+  });
+
+  it('deletes a Comment through the comment endpoint, carrying the session token', async () => {
+    // Retraction is a DELETE on the Comment's own endpoint — the id names
+    // it on the wire, and the 204 carries no body to unwrap.
+    TestBed.inject(SessionService).signIn(userFixture);
+    fake.response = of(null);
+    await transport.deleteComment('how-to-npm', 1);
+    const request = onlyRequest();
+    expect(request.url).toBe('https://api.realworld.show/api/articles/how-to-npm/comments/1');
+    expect(request.body).toBeUndefined();
+    expect(request.headers?.Authorization).toBe(`Token ${userFixture.token}`);
+  });
+
+  it('favorites an Article through the favorite endpoint, carrying the session token', async () => {
+    // The Favorite POST carries no body; the response's Article carries
+    // the updated favorited state and count (glossary: Favorite).
+    TestBed.inject(SessionService).signIn(userFixture);
+    fake.response = of({ article: articleFixture });
+    const article = await transport.favoriteArticle('how-to-build-an-editor');
+    expect(article).toEqual(articleFixture);
+    const request = onlyRequest();
+    expect(request.url).toBe(
+      'https://api.realworld.show/api/articles/how-to-build-an-editor/favorite',
+    );
+    expect(request.body).toBeUndefined();
+    expect(request.headers?.Authorization).toBe(`Token ${userFixture.token}`);
+  });
+
+  it('unfavorites an Article through the DELETE half of the favorite endpoint', async () => {
+    // Undoing a Favorite is the same endpoint's DELETE; the response's
+    // Article carries the undone state and count.
+    TestBed.inject(SessionService).signIn(userFixture);
+    fake.response = of({ article: articleFixture });
+    const article = await transport.unfavoriteArticle('how-to-build-an-editor');
+    expect(article).toEqual(articleFixture);
+    const request = onlyRequest();
+    expect(request.url).toBe(
+      'https://api.realworld.show/api/articles/how-to-build-an-editor/favorite',
+    );
+    expect(request.body).toBeUndefined();
+    expect(request.headers?.Authorization).toBe(`Token ${userFixture.token}`);
+  });
+
+  it('maps a rejected Comment the same way as any other call', async () => {
+    // A Comment's error keys are not sign-in form fields: the failure
+    // belongs to the whole request, and speaks without a field.
+    fake.response = throwError(
+      () =>
+        new HttpErrorResponse({
+          status: 404,
+          statusText: 'Not Found',
+          error: { errors: { resource: ['not found'] } },
+        }),
+    );
+    const error = await rejectedWithTransportError(
+      transport.createComment('no-such-article', newCommentFixture),
+    );
+    expect(error.failures).toEqual([{ field: null, message: 'not found' }]);
   });
 });
 
