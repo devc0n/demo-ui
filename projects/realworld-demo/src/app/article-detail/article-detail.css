@@ -104,10 +104,12 @@ h1 {
  * The failure text wears the destructive role — the same --destructive on
  * the page background pairing the sign-in screen's failure text uses,
  * whose hand-audited contrast figures (4.88:1 light, 4.05:1 dark, both
- * Themes) are documented in login-screen.css. jsdom cannot compute
+ * Themes) are documented in login-screen.css. The refused deletion speaks
+ * with the same voice (ticket 11). jsdom cannot compute
  * contrast, so the audit lives with that precedent, not here.
  */
-.load-failed {
+.load-failed,
+.delete-failed {
   margin: 0;
   font-size: var(--font-size-sm);
   color: var(--destructive);

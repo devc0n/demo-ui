@@ -386,6 +386,16 @@ export class ApiTransport {
   }
 
   /**
+   * Delete the author's own Article (ticket 11): the DELETE on the
+   * Article's endpoint, the slug naming it on the wire. The 204 carries
+   * no body — the deletion is the whole response, same as a comment
+   * retraction above.
+   */
+  async deleteArticle(slug: string): Promise<void> {
+    await this.delete<unknown>(`${API_BASE_URL}/articles/${slug}`);
+  }
+
+  /**
    * DELETE and unwrap: the retraction verb the get/post/put trio above
    * cannot carry — the contract's unfavorite, comment-delete and profile-
    * unfollow endpoints are DELETEs, and the one helper carries them all.
