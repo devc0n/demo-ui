@@ -290,6 +290,51 @@ export class ApiTransport {
     const envelope: ProfileResponse = await this.get(`${API_BASE_URL}/profiles/${username}`);
     return envelope.profile;
   }
+
+  // --- Following a Profile (ticket 14): the relationship and its flip ---
+  // Appended after the profile-domain region above, which stays exactly as
+  // its ticket left it: the Following calls join the same family.
+
+  /**
+   * Follow another Profile (glossary: Following): the POST carries no
+   * body — the username names the Profile on the wire — and the API answers
+   * with the updated Profile, its following flag flipped. The endpoint
+   * requires the session, so the token rides it like every authenticated
+   * call; a rejected follow arrives as ApiTransportError.
+   */
+  async followProfile(username: string): Promise<Profile> {
+    const envelope: ProfileResponse = await this.post(
+      `${API_BASE_URL}/profiles/${username}/follow`,
+      undefined,
+    );
+    return envelope.profile;
+  }
+
+  /**
+   * Unfollow that Profile: the same endpoint under DELETE, envelope-free —
+   * the removal travels body-less — and the answer carries the Profile with
+   * the Following lifted.
+   */
+  async unfollowProfile(username: string): Promise<Profile> {
+    const envelope: ProfileResponse = await this.delete(
+      `${API_BASE_URL}/profiles/${username}/follow`,
+    );
+    return envelope.profile;
+  }
+
+  /**
+   * DELETE and unwrap: the removal half of the boundary, mirroring `put` —
+   * there is no body to envelope, and the same token injection and error
+   * door carry it. A rejected removal arrives as ApiTransportError like
+   * every other failure.
+   */
+  private async delete<TEnvelope>(url: string): Promise<TEnvelope> {
+    try {
+      return await firstValueFrom(this.http.delete<TEnvelope>(url, this.authOptions()));
+    } catch (error) {
+      throw this.mappedFailure(error);
+    }
+  }
 }
 
 /**
@@ -322,6 +367,10 @@ export type FeedQuery = Pick<
 /** The tags response, derived from the operation like every other payload. */
 type TagsResponse = operations['GetTags']['responses']['200']['content']['application/json'];
 
-/** The profile response — the envelope carrying the Profile — likewise derived. */
+/**
+ * The profile response — the envelope carrying the Profile — likewise
+ * derived. The Profile read and the follow/unfollow calls (ticket 14) all
+ * report this same shape, so the one alias serves the family.
+ */
 type ProfileResponse =
   operations['GetProfileByUsername']['responses']['200']['content']['application/json'];

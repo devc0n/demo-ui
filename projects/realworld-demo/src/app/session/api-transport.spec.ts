@@ -125,6 +125,12 @@ class FakeHttpClient {
     return this.response as Observable<T>;
   }
 
+  delete<T>(url: string, options?: { headers?: { Authorization: string } }): Observable<T> {
+    // A DELETE travels without a body; the record keeps one shape for all verbs.
+    this.sent.push({ url, body: undefined, headers: options?.headers });
+    return this.response as Observable<T>;
+  }
+
   get<T>(url: string, options?: { headers?: { Authorization: string } }): Observable<T> {
     // A GET travels without a body; the record keeps one shape for both verbs.
     this.sent.push({ url, body: undefined, headers: options?.headers });
@@ -586,5 +592,95 @@ describe('ApiTransport — article domain (ticket 08)', () => {
     );
     const error = await rejectedWithTransportError(transport.getArticle('no-such-article'));
     expect(error.failures).toEqual([{ field: null, message: 'not found' }]);
+  });
+});
+
+// The Profile after a follow (ticket 14): the same face, the Following held.
+const followedProfileFixture: components['schemas']['Profile'] = {
+  username: 'julia',
+  bio: 'A writer worth following.',
+  image: null,
+  following: true,
+};
+
+// The Profile after an unfollow (ticket 14): the same face, the Following lifted.
+const unfollowedProfileFixture: components['schemas']['Profile'] = {
+  username: 'julia',
+  bio: 'A writer worth following.',
+  image: null,
+  following: false,
+};
+
+/**
+ * The Following relationship (ticket 14): following and unfollowing travel
+ * the Profile's follow endpoint — POST to follow, DELETE to unfollow — and
+ * the API answers with the updated Profile, its following flag flipped.
+ * Both calls ride the session token (the endpoint requires it), travel
+ * body-less (the contract's follow carries no request body), and a rejected
+ * call answers through the same failure door as every other call.
+ */
+describe('ApiTransport — Following a Profile (ticket 14)', () => {
+  let fake: FakeHttpClient;
+  let transport: ApiTransport;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    fake = new FakeHttpClient();
+    await TestBed.configureTestingModule({
+      providers: [{ provide: HttpClient, useValue: fake }],
+    }).compileComponents();
+    transport = TestBed.inject(ApiTransport);
+  });
+
+  /** The single request the transport sent, or a loud failure. */
+  function onlyRequest(): SentRequest {
+    const [request] = fake.sent;
+    if (request === undefined) {
+      throw new Error('The transport sent no request');
+    }
+    return request;
+  }
+
+  it('follows a Profile through the follow endpoint, carrying the session token', async () => {
+    // The POST travels body-less — the username names the Profile on the
+    // wire — and the response's updated Profile is what the caller reflects.
+    TestBed.inject(SessionService).signIn(userFixture);
+    fake.response = of({ profile: followedProfileFixture });
+    const profile = await transport.followProfile('julia');
+    expect(profile).toEqual(followedProfileFixture);
+    const request = onlyRequest();
+    expect(request.url).toBe('https://api.realworld.show/api/profiles/julia/follow');
+    expect(request.body).toBeUndefined();
+    expect(request.headers?.Authorization).toBe(`Token ${userFixture.token}`);
+  });
+
+  it('unfollows a Profile through the same endpoint with DELETE, carrying the session token', async () => {
+    // The unfollow travels DELETE — envelope-free, like every removal — and
+    // the answer carries the Profile with the Following lifted.
+    TestBed.inject(SessionService).signIn(userFixture);
+    fake.response = of({ profile: unfollowedProfileFixture });
+    const profile = await transport.unfollowProfile('julia');
+    expect(profile).toEqual(unfollowedProfileFixture);
+    const request = onlyRequest();
+    expect(request.url).toBe('https://api.realworld.show/api/profiles/julia/follow');
+    expect(request.body).toBeUndefined();
+    expect(request.headers?.Authorization).toBe(`Token ${userFixture.token}`);
+  });
+
+  it('maps a rejected follow through the same failure door', async () => {
+    // A Profile that does not exist answers 404; the rejection arrives
+    // mapped exactly like every other call's — the username key pins the
+    // failure to the username field.
+    TestBed.inject(SessionService).signIn(userFixture);
+    fake.response = throwError(
+      () =>
+        new HttpErrorResponse({
+          status: 404,
+          statusText: 'Not Found',
+          error: { errors: { username: ['is not taken'] } },
+        }),
+    );
+    const error = await rejectedWithTransportError(transport.followProfile('ghost'));
+    expect(error.failures).toEqual([{ field: 'username', message: 'is not taken' }]);
   });
 });
