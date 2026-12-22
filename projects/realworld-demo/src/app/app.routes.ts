@@ -25,4 +25,8 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./settings-screen/settings-screen').then((m) => m.SettingsScreen),
   },
+  {
+    path: 'articles/:slug',
+    loadComponent: () => import('./article-detail/article-detail').then((m) => m.ArticleDetail),
+  },
 ];
