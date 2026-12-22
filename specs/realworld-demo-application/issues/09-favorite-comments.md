@@ -1,7 +1,7 @@
 ---
 title: 09 — Engage: Favorite and Comment on an Article
 labels: [ready-for-agent]
-status: open
+status: closed
 created: 2026-12-20
 ---
 

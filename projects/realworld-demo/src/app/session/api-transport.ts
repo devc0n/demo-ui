@@ -14,6 +14,8 @@ type GenericErrorModel = components['schemas']['GenericErrorModel'];
 type Article = components['schemas']['Article'];
 type NewArticle = components['schemas']['NewArticle'];
 type UpdateArticle = components['schemas']['UpdateArticle'];
+type Comment = components['schemas']['Comment'];
+type NewComment = components['schemas']['NewComment'];
 
 /** The one base URL every request travels to: the RealWorld hosted API. */
 const API_BASE_URL = 'https://api.realworld.show/api';
@@ -291,9 +293,70 @@ export class ApiTransport {
     return envelope.profile;
   }
 
+  // --- engagement domain (ticket 09) ---
+  // Appended at the end of the class: the auth, feed, editor, account and
+  // profile domains above stay exactly as their tickets left them, and the
+  // Favorite/Comment calls join below.
+
+  /**
+   * The Comments an Article carries (glossary: Comment). Reading the
+   * conversation asks for no session — the contract marks this GET
+   * auth-optional — but the token still rides whenever a session exists.
+   */
+  async listComments(slug: string): Promise<Comment[]> {
+    const envelope: CommentsResponse = await this.get(`${API_BASE_URL}/articles/${slug}/comments`);
+    return envelope.comments;
+  }
+
+  /**
+   * Write one Comment on an Article. The contract's envelope wraps the
+   * comment (`{ comment: ... }` — the generated types do not carry the
+   * wrappers); the returned Comment carries the API's own id and stamps.
+   */
+  async createComment(slug: string, comment: NewComment): Promise<Comment> {
+    const envelope: SingleCommentResponse = await this.post(
+      `${API_BASE_URL}/articles/${slug}/comments`,
+      { comment },
+    );
+    return envelope.comment;
+  }
+
+  /**
+   * Retract one Comment (glossary: Comment): the DELETE on the Comment's
+   * own endpoint, with the id naming it on the wire. The 204 carries no
+   * body — the retraction is the whole response.
+   */
+  async deleteComment(slug: string, id: number): Promise<void> {
+    await this.delete<unknown>(`${API_BASE_URL}/articles/${slug}/comments/${String(id)}`);
+  }
+
+  /**
+   * Mark an Article as Favorite (glossary: Favorite). The POST carries no
+   * body; the response's Article carries the updated favorited state and
+   * count, so the screen reflects the change immediately.
+   */
+  async favoriteArticle(slug: string): Promise<Article> {
+    const envelope: FavoriteResponse = await this.post(
+      `${API_BASE_URL}/articles/${slug}/favorite`,
+      undefined,
+    );
+    return envelope.article;
+  }
+
+  /**
+   * Undo a Favorite: the DELETE half of the favorite endpoint. The
+   * response's Article carries the undone state and count.
+   */
+  async unfavoriteArticle(slug: string): Promise<Article> {
+    const envelope: FavoriteResponse = await this.delete(
+      `${API_BASE_URL}/articles/${slug}/favorite`,
+    );
+    return envelope.article;
+  }
+
   // --- Following a Profile (ticket 14): the relationship and its flip ---
-  // Appended after the profile-domain region above, which stays exactly as
-  // its ticket left it: the Following calls join the same family.
+  // Appended after the domains above, each of which stays exactly as its
+  // ticket left it: the Following calls join the profile family.
 
   /**
    * Follow another Profile (glossary: Following): the POST carries no
@@ -323,10 +386,11 @@ export class ApiTransport {
   }
 
   /**
-   * DELETE and unwrap: the removal half of the boundary, mirroring `put` —
-   * there is no body to envelope, and the same token injection and error
-   * door carry it. A rejected removal arrives as ApiTransportError like
-   * every other failure.
+   * DELETE and unwrap: the retraction verb the get/post/put trio above
+   * cannot carry — the contract's unfavorite, comment-delete and profile-
+   * unfollow endpoints are DELETEs, and the one helper carries them all.
+   * Same auth injection, same error mapping: a rejected retraction arrives
+   * as an ApiTransportError like every other failure.
    */
   private async delete<TEnvelope>(url: string): Promise<TEnvelope> {
     try {
@@ -374,3 +438,18 @@ type TagsResponse = operations['GetTags']['responses']['200']['content']['applic
  */
 type ProfileResponse =
   operations['GetProfileByUsername']['responses']['200']['content']['application/json'];
+
+/** The Comments envelope, derived from the comments-list operation. */
+type CommentsResponse =
+  operations['GetArticleComments']['responses']['200']['content']['application/json'];
+
+/** The single-Comment envelope a created comment arrives in. */
+type SingleCommentResponse =
+  operations['CreateArticleComment']['responses']['201']['content']['application/json'];
+
+/**
+ * The Article envelope a Favorite toggle arrives in — the POST and the
+ * DELETE halves of the favorite endpoint share it.
+ */
+type FavoriteResponse =
+  operations['CreateArticleFavorite']['responses']['200']['content']['application/json'];
