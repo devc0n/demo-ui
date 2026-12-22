@@ -26,6 +26,16 @@ const loginUserFixture: components['schemas']['LoginUser'] = {
   password: 'jakejake',
 };
 
+// The account after an update from the settings screen (ticket 12): the
+// public identity has changed; the token stays the session's own.
+const updatedUserFixture: components['schemas']['User'] = {
+  email: 'jake@jake.jake',
+  token: 'token_0162c29ee88663f7d35d8cfa43bd8258',
+  username: 'jake',
+  bio: 'I work at state street',
+  image: 'https://example.com/jake.png',
+};
+
 // The list shape is narrower than the schema's Article (no `body` per item);
 // deriving from the operation keeps the fixture honest about that delta
 // (the pattern contracts/api-consumer.ts records).
@@ -390,5 +400,72 @@ describe('ApiTransport', () => {
       transport.updateArticle('how-to-build-an-editor', { title: 'x' }),
     );
     expect(error.failures).toEqual([{ field: null, message: 'is forbidden' }]);
+  });
+
+  // --- account domain (ticket 12: the settings screen) ---
+
+  it('reads the current User from the user endpoint, carrying the session token', async () => {
+    // The settings screen starts from the canonical account (GET /user):
+    // the envelope arrives, the transport unwraps it, and the token goes
+    // on the wire exactly as stored — opaque, under the `Token` scheme.
+    TestBed.inject(SessionService).signIn(userFixture);
+    fake.response = of({ user: updatedUserFixture });
+    const user = await transport.getCurrentUser();
+    expect(user).toEqual(updatedUserFixture);
+    const request = onlyRequest();
+    expect(request.url).toBe('https://api.realworld.show/api/user');
+    expect(request.headers?.Authorization).toBe(`Token ${userFixture.token}`);
+  });
+
+  it('maps a stale-token failure on the current-user read onto the form root', async () => {
+    // An invalid token is the API's way of saying the session no longer
+    // works; the envelope key has no form field, so the failure speaks
+    // with the API's own message at the root.
+    TestBed.inject(SessionService).signIn(userFixture);
+    fake.response = throwError(
+      () =>
+        new HttpErrorResponse({
+          status: 401,
+          statusText: 'Unauthorized',
+          error: { errors: { token: ['is missing'] } },
+        }),
+    );
+    const error = await rejectedWithTransportError(transport.getCurrentUser());
+    expect(error.failures).toEqual([{ field: null, message: 'is missing' }]);
+  });
+
+  it('updates the account through the user endpoint with the envelope body', async () => {
+    // The settings update (PUT /user) travels enveloped — { "user": … } —
+    // and the response's canonical User is what the session stores.
+    TestBed.inject(SessionService).signIn(userFixture);
+    fake.response = of({ user: updatedUserFixture });
+    const changes: components['schemas']['UpdateUser'] = {
+      username: 'jake',
+      email: 'jake@jake.jake',
+      bio: 'I work at state street',
+      image: 'https://example.com/jake.png',
+    };
+    const user = await transport.updateUser(changes);
+    expect(user).toEqual(updatedUserFixture);
+    const request = onlyRequest();
+    expect(request.url).toBe('https://api.realworld.show/api/user');
+    expect(request.body).toEqual({ user: changes });
+    expect(request.headers?.Authorization).toBe(`Token ${userFixture.token}`);
+  });
+
+  it('maps a taken-username failure from the update onto the username field', async () => {
+    // A rejected update arrives mapped onto the field the visitor can fix,
+    // the same way a rejected registration does.
+    TestBed.inject(SessionService).signIn(userFixture);
+    fake.response = throwError(
+      () =>
+        new HttpErrorResponse({
+          status: 422,
+          statusText: 'Unprocessable Entity',
+          error: { errors: { username: ['has already been taken'] } },
+        }),
+    );
+    const error = await rejectedWithTransportError(transport.updateUser({ username: 'jake' }));
+    expect(error.failures).toEqual([{ field: 'username', message: 'has already been taken' }]);
   });
 });

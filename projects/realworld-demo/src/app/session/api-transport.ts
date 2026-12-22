@@ -8,6 +8,7 @@ import { SessionService } from './session';
 type User = components['schemas']['User'];
 type NewUser = components['schemas']['NewUser'];
 type LoginUser = components['schemas']['LoginUser'];
+type UpdateUser = components['schemas']['UpdateUser'];
 type GenericErrorModel = components['schemas']['GenericErrorModel'];
 type Article = components['schemas']['Article'];
 type NewArticle = components['schemas']['NewArticle'];
@@ -231,9 +232,35 @@ export class ApiTransport {
     return envelope.article;
   }
 
+  // --- account domain (ticket 12: the settings screen) ---
+
   /**
-   * PUT and unwrap: the same error mapping as post — a revision that the
-   * API rejects arrives as an ApiTransportError like every other failure.
+   * Read the canonical account: GET /user, the envelope unwrapped to the
+   * User. The settings screen starts from this — the stored session may
+   * predate what the API holds (glossary: User).
+   */
+  async getCurrentUser(): Promise<User> {
+    const envelope: operations['GetCurrentUser']['responses']['200']['content']['application/json'] =
+      await this.get(`${API_BASE_URL}/user`);
+    return envelope.user;
+  }
+
+  /**
+   * Update the account: PUT /user with the UpdateUser changes (the contract
+   * types every field optional — at least one is required). The response's
+   * canonical User is what the session stores, so the change is reflected
+   * everywhere the session is read.
+   */
+  async updateUser(changes: UpdateUser): Promise<User> {
+    const envelope: operations['UpdateCurrentUser']['responses']['200']['content']['application/json'] =
+      await this.put(`${API_BASE_URL}/user`, { user: changes });
+    return envelope.user;
+  }
+
+  /**
+   * PUT and unwrap: the update half of the boundary, mirroring `post` —
+   * envelope body, token injection, error mapping. A rejected revision
+   * arrives as an ApiTransportError like every other failure.
    */
   private async put<TEnvelope>(url: string, body: unknown): Promise<TEnvelope> {
     try {

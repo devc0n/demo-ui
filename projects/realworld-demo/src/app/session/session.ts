@@ -35,6 +35,29 @@ export class SessionService {
   }
 
   /**
+   * Replace the stored session User after an account update (ticket 12):
+   * the API's canonical User lands in both halves — the signal and storage —
+   * so the session reflects the change and the next boot reads back what
+   * the User now maintains.
+   */
+  updateUser(user: User): void {
+    this.user.set(user);
+    localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+  }
+
+  /**
+   * End the session (ticket 12): reset the signal and clear storage, so
+   * signed-out readers see the change now and the next boots see it too.
+   * Logout is client-side — the API has no revoke endpoint — and the
+   * transport's token injection stops by itself, because it reads this
+   * signal on every request and a null User carries no token.
+   */
+  signOut(): void {
+    this.user.set(null);
+    localStorage.removeItem(SESSION_KEY);
+  }
+
+  /**
    * The stored session, if any. Storage that is not a User object — corrupt
    * JSON, or JSON that isn't an object — reads as signed out rather than
    * crashing the boot: a broken session is a reason to sign in again, never
