@@ -1,7 +1,7 @@
 ---
 title: 08 — Article detail: read a markdown body safely
 labels: [ready-for-agent]
-status: open
+status: closed
 created: 2026-12-20
 ---
 
