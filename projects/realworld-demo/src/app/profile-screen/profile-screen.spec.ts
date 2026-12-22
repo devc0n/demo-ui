@@ -504,6 +504,27 @@ describe('ProfileScreen', () => {
     expect(followLabel(fixture)).toBe('Unfollow');
   });
 
+  it('still toggles the relationship when the Profile face failed to load', async () => {
+    // The face read rejects: the face never lands, so the Following it would
+    // report is unknown. The control does not wait on the face — the
+    // viewer's toggle is their own decision — and with no Following held on
+    // the face, the toggle travels as a follow.
+    fake.profileError = new ApiTransportError([
+      { field: null, message: 'The service returned an error (status 500).' },
+    ]);
+    const fixture = await createScreen('julia', 'written', viewerFixture);
+
+    expect(followLabel(fixture)).toBe('Follow');
+
+    await press(fixture, buttonWithLabel(fixture, 'Follow'));
+
+    // The follow travels and its answer lands; the face's own failure keeps
+    // speaking — the toggle did not mask it.
+    expect(fake.followCalls).toEqual([{ verb: 'follow', username: 'julia' }]);
+    expect(followLabel(fixture)).toBe('Unfollow');
+    expect(host(fixture).textContent).toContain('The service returned an error (status 500).');
+  });
+
   it("offers no follow control on the viewer's own Profile", async () => {
     // The viewer is signed in — but the Profile is their own face: there is
     // no relationship to toggle, so no control renders.
