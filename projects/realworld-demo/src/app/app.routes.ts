@@ -28,4 +28,19 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./settings-screen/settings-screen').then((m) => m.SettingsScreen),
   },
+  // The Profile's public face (ticket 13): the canonical profile route, its
+  // default view the Articles the Profile has written; the canonical
+  // favorites sub-route lists the Articles it has favorited. One screen
+  // design serves both — the route's data names the view, and the router
+  // binds it (with component input binding) to the screen's input.
+  {
+    path: 'profile/:username',
+    data: { view: 'written' },
+    loadComponent: () => import('./profile-screen/profile-screen').then((m) => m.ProfileScreen),
+  },
+  {
+    path: 'profile/:username/favorites',
+    data: { view: 'favorites' },
+    loadComponent: () => import('./profile-screen/profile-screen').then((m) => m.ProfileScreen),
+  },
 ];
