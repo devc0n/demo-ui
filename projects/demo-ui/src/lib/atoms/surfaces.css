@@ -44,12 +44,17 @@
 .lib-button-outline,
 .lib-link-outline {
   background-color: transparent;
+  color: var(--foreground);
   border-color: var(--input);
 }
 
+/* Transparent surfaces name their text colour explicitly: left unset, a
+ * <button> falls back to the UA's buttontext (black) and an <a> to the UA
+ * link blue, both unreadable on the dark Theme's background. */
 .lib-button-ghost,
 .lib-link-ghost {
   background-color: transparent;
+  color: var(--foreground);
 }
 
 .lib-button-destructive,

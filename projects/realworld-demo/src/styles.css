@@ -5,3 +5,12 @@
  * the way the library's exports map advertises it (`demo-ui/styles`).
  */
 @import 'demo-ui/styles';
+
+/*
+ * The shell fills the viewport (min-height: 100vh); the UA's default body
+ * margin would push the page 16px past it and force a scrollbar on screens
+ * whose content already fits.
+ */
+body {
+  margin: 0;
+}
