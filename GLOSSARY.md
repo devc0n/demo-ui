@@ -44,6 +44,10 @@ _Avoid_: composite, compound component
 A page-section-level composition of **Molecules** and **Atoms**. Not yet built here; the level is reserved for future growth.
 _Avoid_: section, block, layout
 
+**Confirm dialog**:
+A **Molecule** that interrupts the page to ask whether an action should go ahead, and resolves as either a confirmation or a cancellation. Any way of dismissing it without confirming counts as a cancellation.
+_Avoid_: modal, popup, prompt, alert
+
 ### Surfaces
 
 **Variant**:
