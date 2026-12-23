@@ -8,6 +8,8 @@
  */
 
 :root {
+  color-scheme: light;
+
   /* Theme-independent roles. */
   --radius-sm: var(--ref-radius-sm);
   --radius-md: var(--ref-radius-md);
@@ -66,6 +68,9 @@
  * destructive stays Theme-independent (shadcn v3 semantics): the red is dark
  * enough for near-white text at WCAG AA in both Themes. */
 [data-theme='dark'] {
+  /* Native UI (scrollbars, form-control internals) follows the Theme too. */
+  color-scheme: dark;
+
   --background: var(--ref-shade-145);
   --foreground: var(--ref-shade-985);
   --card: var(--ref-shade-205);
@@ -83,7 +88,11 @@
   --destructive: var(--ref-red-577);
   --destructive-foreground: var(--ref-shade-985);
   --border: var(--ref-shade-1000-10);
-  --input: var(--ref-shade-1000-15);
+  /* Field and outline borders are the control's only visible boundary, so
+   * WCAG 1.4.11 needs 3:1: shade-1000-15 reached just 1.5:1 on the dark
+   * background; shade-556 clears every resting dark surface (4.2:1 on
+   * background, 3.8:1 on card, 3.2:1 on muted). */
+  --input: var(--ref-shade-556);
   /* Brighter than the light Theme's ring: WCAG 1.4.11 needs the focus
    * indicator at 3:1 on EVERY surface it can sit on, including the accent
    * hover surface (shade-371), where shade-556 only reaches 2.2:1 in dark.
