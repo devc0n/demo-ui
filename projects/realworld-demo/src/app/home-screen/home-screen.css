@@ -1,0 +1,77 @@
+/*
+ * The home screen's own styles, on the Semantic tier only (ADR 0001): every
+ * value is a token from the library's Styles entry (demo-ui/styles), never a
+ * raw color, spacing, font size or width. The muted pair carries the
+ * secondary text (description, byline, notices); the library audits it at
+ * WCAG AA in both Themes, and jsdom cannot compute contrast — so the hand
+ * audit is the library's, inherited here.
+ */
+
+:host {
+  display: block;
+  max-width: var(--width-xl);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+  color: var(--foreground);
+}
+
+/*
+ * The screen's header row: the title on the left, the signed-in visitor's
+ * New Article door on the right — the same ghost surface the shell's
+ * header navigation wears.
+ */
+.screen-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-4);
+}
+
+.screen-header h1 {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+
+.tabs {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.feed-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+}
+
+.tag-filters {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: var(--space-2);
+}
+
+.list-column {
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.loading,
+.list-error,
+.tags-error,
+.empty {
+  margin: 0 0 var(--space-4);
+  color: var(--muted-foreground);
+}
+
+/*
+ * The Article entries' own styles travel with the shared list design
+ * (ticket 13): they live in article-list.css, styled in one place for every
+ * screen that lists Articles. What remains here is the screen's chrome.
+ */
+
+.pagination {
+  display: flex;
+  gap: var(--space-3);
+}

@@ -1,0 +1,13 @@
+/* To learn more about Typescript configuration file: https://www.typescriptlang.org/docs/handbook/tsconfig-json.html. */
+/* To learn more about Angular compiler options: https://angular.dev/reference/configs/angular-compiler-options. */
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "types": ["vitest/globals"]
+  },
+  // The library's test setup carries the toHaveNoViolations matcher
+  // augmentation (vitest-axe only augments the legacy Vi namespace); the app's
+  // specs share that setup at runtime (vitest.config.mts setupFiles), so its
+  // types join the app's spec program the same way.
+  "include": ["src/**/*.d.ts", "src/**/*.spec.ts", "../demo-ui/src/test-setup.ts"]
+}

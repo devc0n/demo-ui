@@ -1,7 +1,7 @@
 ---
 title: 07 — Home feed: Article list with Tag filter, pagination, Feed/Global tabs
 labels: [ready-for-agent]
-status: open
+status: closed
 created: 2026-12-20
 ---
 

@@ -1,0 +1,87 @@
+/*
+ * The conversation section's own styles, on the Semantic tier only (ADR
+ * 0001): every value is a token from the library's Styles entry
+ * (demo-ui/styles) — no raw colors, spacing or font sizes. Dark mode
+ * arrives through the Semantic tier's data-theme="dark" overrides alone;
+ * this file carries no dark stylesheet.
+ */
+
+.comments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+}
+
+.comments-heading {
+  margin: 0;
+  font-size: var(--font-size-base);
+}
+
+/* Each Comment is a card of the conversation: the hairline is the codified
+ * structural exception (ADR 0001), the same 1px border the shell's header
+ * and the article's quote bar use. */
+.comment {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-block-start: var(--space-1);
+  border-block-start: 1px solid var(--border);
+}
+
+/* The writer, the stamp and the retraction ride one header row. */
+.comment-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.comment-author {
+  margin: 0;
+  font-weight: bold;
+}
+
+.comment-date {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--muted-foreground);
+}
+
+/* The retraction yields its row to the header: it hugs the stamp. */
+.comment-delete {
+  margin-inline-start: auto;
+}
+
+.comment-body {
+  margin: 0;
+}
+
+/* The composer's rhythm: field, error and button travel together. */
+.comment-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* A field and its error travel together: the error hugs its field. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/*
+ * The failure text wears the destructive role — the same pairing the
+ * sign-in screen's failure text uses (ticket 06), hand-verified against
+ * both Themes' backgrounds and documented there: --destructive re-skins
+ * per Theme, so the dark figure clears WCAG AA's 4.5:1 as well. jsdom
+ * cannot compute contrast, so the audit lives with that precedent, not
+ * here.
+ */
+.load-failed,
+.field-error,
+.form-error {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--destructive);
+}

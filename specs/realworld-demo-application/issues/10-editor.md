@@ -1,7 +1,7 @@
 ---
 title: 10 — Editor: create and revise Articles
 labels: [ready-for-agent]
-status: open
+status: closed
 created: 2026-12-20
 ---
 

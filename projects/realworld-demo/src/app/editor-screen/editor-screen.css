@@ -1,0 +1,49 @@
+/*
+ * The editor screen's own styles, on the Semantic tier only (ADR 0001):
+ * every value is a token from the library's Styles entry (demo-ui/styles) —
+ * no raw colors, spacing, font sizes or widths.
+ */
+
+:host {
+  display: block;
+  max-width: var(--width-md);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+  color: var(--foreground);
+}
+
+h1 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-lg);
+}
+
+.intro {
+  margin: 0 0 var(--space-4);
+  color: var(--muted-foreground);
+}
+
+.editor-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* A field and its error travel together: the error hugs its field. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/*
+ * The failure text wears the destructive role — the same tokens, size and
+ * contrast verification as the sign-in screen's (ticket 06): hand-checked
+ * against both Themes' backgrounds (jsdom cannot compute contrast), WCAG
+ * AA's 4.5:1 for normal text at size, on light and dark alike.
+ */
+.field-error,
+.form-error {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--destructive);
+}

@@ -27,6 +27,11 @@
   --font-size-base: var(--ref-font-size-base);
   --font-size-lg: var(--ref-font-size-lg);
 
+  --width-sm: var(--ref-width-sm);
+  --width-md: var(--ref-width-md);
+  --width-lg: var(--ref-width-lg);
+  --width-xl: var(--ref-width-xl);
+
   --shadow-sm: var(--ref-shadow-sm);
   --shadow-md: var(--ref-shadow-md);
 

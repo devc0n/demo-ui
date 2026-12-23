@@ -1,0 +1,35 @@
+/*
+ * The app shell's own styles (ticket 03), on the Semantic tier only
+ * (ADR 0001): every value is a token from the library's Styles entry
+ * (demo-ui/styles) — no RealWorld CSS, no second styling system. The
+ * shell is the page's base colour layer (the library's Styles entry ships
+ * tokens, not a base): --background and --foreground land here, so the
+ * Theme attribute on the wrapper re-skins the whole page — library
+ * components and app styling alike — from the Semantic tier's overrides
+ * alone, never a second dark stylesheet. Hairline geometry (the 1px
+ * header border) is the codified structural exception (ADR 0001).
+ */
+
+.rw-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+.rw-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-inline: var(--space-4);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--border); /* hairline exception (ADR 0001) */
+}
+
+.rw-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
