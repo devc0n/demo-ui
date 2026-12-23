@@ -4,7 +4,8 @@
   "compileOnSave": false,
   "compilerOptions": {
     "paths": {
-      "demo-ui": ["./dist/demo-ui"]
+      "demo-ui": ["./dist/demo-ui"],
+      "demo-ui/styles": ["./dist/demo-ui/src/styles/index.css"]
     },
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -34,6 +35,12 @@
     },
     {
       "path": "./projects/demo-ui/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/realworld-demo/tsconfig.app.json"
+    },
+    {
+      "path": "./projects/realworld-demo/tsconfig.spec.json"
     }
   ]
 }

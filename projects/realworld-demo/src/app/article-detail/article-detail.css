@@ -1,0 +1,132 @@
+/*
+ * The article detail screen's own styles, styled through Design tokens
+ * (ADR 0001): every visual value is a token from the library's Styles
+ * entry (demo-ui/styles), never a raw color, spacing, font size or width. The
+ * one exception is structural, like the atoms' hairlines: the byline
+ * link's retune below resets Link's reserved chrome rather than choosing
+ * a value. Dark mode arrives through the Semantic tier's data-theme="dark"
+ * overrides alone; this file carries no dark stylesheet.
+ */
+
+:host {
+  display: block;
+  max-width: var(--width-lg);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+  color: var(--foreground);
+}
+
+h1 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-lg);
+}
+
+/*
+ * The body arrives sanitized (see article-body.ts), and the markup the
+ * pipeline emits inherits this screen's Semantic colors — so the prose
+ * needs only its reading rhythm, nothing per-element re-skinning.
+ */
+.body {
+  margin: 0 0 var(--space-4);
+}
+
+.body h2,
+.body h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-base);
+}
+
+.body p,
+.body ul,
+.body ol,
+.body blockquote {
+  margin: 0 0 var(--space-3);
+}
+
+.body ul,
+.body ol {
+  padding-inline-start: var(--space-4);
+}
+
+/* The hairline is the codified structural exception (ADR 0001), the same
+ * 1px border the shell's header uses — a quote bar, not a color choice. */
+.body blockquote {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 1px solid var(--border);
+}
+
+.author {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+}
+
+/* The avatar rides the spacing scale: the 8-step is its box. */
+.author-image {
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-md);
+  object-fit: cover;
+}
+
+.author-name {
+  margin: 0 0 var(--space-1);
+  font-weight: bold;
+}
+
+/*
+ * The byline door rides the library's Link atom, retuned at this seam the
+ * way the list seam retunes it (link.css: "consumers retune it by editing
+ * tokens alone"): the font size rides the Semantic scale beside the bio's,
+ * and the box collapse — auto height, zero inline padding — resets
+ * reserved chrome the way the atoms' hairlines are structural (ADR
+ * 0001), not chosen. The bold weight is the byline's own, inherited.
+ */
+.author-name lib-link {
+  --lib-link-font-size: var(--font-size-base);
+  --lib-link-height: auto;
+  --lib-link-padding-inline: 0;
+}
+
+.author-bio {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
+.favorites {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--muted-foreground);
+}
+
+/*
+ * The engagement row (ticket 09): the Favorite count beside the reader's
+ * own toggle, on the same rhythm the author row uses. The count yields its
+ * line to the toggle — the control hugs the number it changes.
+ */
+.engagement {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+}
+
+.favorite-toggle {
+  margin-inline-start: auto;
+}
+
+/*
+ * The failure text wears the destructive role — the same --destructive on
+ * the page background pairing the sign-in screen's failure text uses,
+ * whose hand-audited contrast figures (4.88:1 light, 4.05:1 dark, both
+ * Themes) are documented in login-screen.css. The refused deletion speaks
+ * with the same voice (ticket 11). jsdom cannot compute
+ * contrast, so the audit lives with that precedent, not here.
+ */
+.load-failed,
+.delete-failed {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--destructive);
+}

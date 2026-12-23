@@ -1,0 +1,66 @@
+/*
+ * The Profile screen's own styles (ticket 13), on the Semantic tier only
+ * (ADR 0001): every value is a token from the library's Styles entry
+ * (demo-ui/styles), never a raw color, spacing, font size or width. The
+ * muted pair carries the secondary text (bio, notices); the library audits
+ * it at WCAG AA in both Themes — jsdom cannot compute contrast, so the hand
+ * audit is the library's, inherited here. The Article entries themselves are
+ * styled by the shared list (article-list.css): one list design, not two.
+ */
+
+:host {
+  display: block;
+  max-width: var(--width-xl);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+  color: var(--foreground);
+}
+
+h1 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-lg);
+}
+
+.avatar {
+  margin: 0 0 var(--space-4);
+  max-inline-size: var(--space-8);
+  border-radius: var(--radius-xl);
+}
+
+.bio,
+.profile-error,
+.loading,
+.list-error,
+.empty {
+  margin: 0 0 var(--space-4);
+  color: var(--muted-foreground);
+}
+
+/*
+ * The follow control (ticket 14): the button wears the library's own
+ * surfaces — only its placement is the screen's own, a breath of space
+ * below the Profile's face. The failure wears the destructive role the
+ * account update's does (settings-screen.css): the action the visitor just
+ * took is what failed — the same audited token pair, re-skinned per Theme.
+ */
+.follow-toggle {
+  display: inline-block;
+  margin: 0 0 var(--space-4);
+}
+
+.follow-error {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-sm);
+  color: var(--destructive);
+}
+
+.tabs {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.pagination {
+  display: flex;
+  gap: var(--space-3);
+}

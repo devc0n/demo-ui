@@ -1,6 +1,9 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
-  // Everything exported from the public API is the library's intended surface.
+  // Everything exported from the public API is the library's intended
+  // surface. The app's bootstrap (projects/realworld-demo/src/main.ts,
+  // ticket 02) is detected as an entry automatically; knip follows its
+  // imports through routes, screens and the built demo-ui artifact.
   "entry": ["projects/demo-ui/src/public-api.ts"],
   // .claude/, .stryker-tmp/ and reports/ stay out: outside `project` and gitignored.
   "project": ["projects/**/*.ts"],

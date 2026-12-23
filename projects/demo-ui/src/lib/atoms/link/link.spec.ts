@@ -198,6 +198,23 @@ describe('Link', () => {
     });
   });
 
+  describe('ariaLabel', () => {
+    it('renders the accessible name it was given', () => {
+      const fixture = createLink('/docs');
+      fixture.componentRef.setInput('ariaLabel', 'Read the getting-started guide');
+      fixture.detectChanges();
+      // The name lands on the anchor itself — the element screen readers
+      // announce — not on the lib-link host.
+      expect(requireAnchor(fixture).getAttribute('aria-label')).toBe(
+        'Read the getting-started guide',
+      );
+    });
+
+    it('renders no attribute by default — the visible label is the name', () => {
+      expect(requireAnchor(createLink('/docs')).hasAttribute('aria-label')).toBe(false);
+    });
+  });
+
   describe('rel hardening', () => {
     it('applies rel="noopener noreferrer" automatically for target="_blank"', () => {
       const fixture = createLink('https://example.com');

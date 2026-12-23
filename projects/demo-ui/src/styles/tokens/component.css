@@ -42,6 +42,18 @@
   --lib-link-padding-inline: var(--space-4);
   --lib-link-font-size: var(--font-size-sm);
 
+  /* Input Atom (ticket 04): Button's medium geometry and radius on a text
+   * field — Link has no sizes either, so these tokens are Input's single
+   * knob, defaulting to the same Semantic values Button's md size uses.
+   * --lib-input-width is the field filling its container (shadcn's w-full):
+   * like the brightness factors below, no Semantic tier role maps to width,
+   * so the raw value lives here as the Component tier's per-component knob. */
+  --lib-input-radius: var(--radius-md);
+  --lib-input-height: calc(var(--space-8) + var(--space-1));
+  --lib-input-padding-inline: var(--space-4);
+  --lib-input-font-size: var(--font-size-sm);
+  --lib-input-width: 100%;
+
   /* Button/Link atoms: shadcn dims the destructive surface on hover with a
    * brightness factor. No Semantic tier role maps to a filter factor, so
    * the raw value lives here — the Component tier's per-component knob —
@@ -56,4 +68,22 @@
   --lib-accordion-header-padding: var(--space-4);
   --lib-accordion-header-font-size: var(--font-size-sm);
   --lib-accordion-icon-size: var(--font-size-sm);
+
+  /* Textarea Atom (ticket 05): the editor's markdown-body primitive.
+   * Geometry mirrors the Button/Link convention — radius, padding and font
+   * size default to Semantic values, and the minimum height is arithmetic
+   * on the spacing scale, so no raw values enter this tier except the
+   * label's font weight, which has no Semantic role (the brightness
+   * factors above are the other Component-tier raw-value precedent). */
+  --lib-textarea-radius: var(--radius-md);
+
+  --lib-textarea-min-height: calc(var(--space-8) * 4);
+
+  --lib-textarea-padding-inline: var(--space-4);
+  --lib-textarea-padding-block: var(--space-2);
+
+  --lib-textarea-font-size: var(--font-size-base);
+
+  --lib-textarea-label-font-size: var(--font-size-sm);
+  --lib-textarea-label-font-weight: 500;
 }

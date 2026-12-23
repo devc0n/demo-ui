@@ -37,13 +37,15 @@ const ICON_NAMES: readonly IconName[] = [
   'arrow-right',
   'triangle-alert',
   'external-link',
+  'sun',
+  'moon',
 ];
 
 const iconsMarkup = ICON_NAMES.map((name) => `<lib-icon name="${name}" />`).join('');
 
 const panelStyle = 'display: flex; flex-wrap: wrap; gap: var(--space-5); align-items: center';
 
-/** All ten icons of the typed union at the token size, in both Themes. */
+/** All twelve icons of the typed union at the token size, in both Themes. */
 export const AllIcons: Story = {
   render: () => ({
     template: `
