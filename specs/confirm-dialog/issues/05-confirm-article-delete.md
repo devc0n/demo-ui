@@ -1,7 +1,7 @@
 ---
 title: 05 — Deleting an Article asks for confirmation
 labels: [ready-for-agent]
-status: open
+status: closed
 created: 2026-12-23
 ---
 
