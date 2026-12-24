@@ -1,7 +1,7 @@
 ---
 title: 02 — Confirm dialog: confirm and cancel
 labels: [ready-for-agent]
-status: open
+status: closed
 created: 2026-12-23
 ---
 
