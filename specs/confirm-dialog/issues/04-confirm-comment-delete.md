@@ -1,7 +1,7 @@
 ---
 title: 04 — Deleting a Comment asks for confirmation
 labels: [ready-for-agent]
-status: open
+status: closed
 created: 2026-12-23
 ---
 
