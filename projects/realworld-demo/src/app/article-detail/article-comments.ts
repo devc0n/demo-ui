@@ -1,6 +1,17 @@
-import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import {
+  afterRenderEffect,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  model,
+  OnInit,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { Button, Textarea } from 'demo-ui';
+import { Button, ConfirmDialog, Textarea } from 'demo-ui';
 import { form, required, submit, type TreeValidationResult } from '@angular/forms/signals';
 import type { components } from '../../../../../contracts/api';
 import { SERVICE_UNREACHABLE_MESSAGE } from '../failure-copy';
@@ -31,11 +42,14 @@ type ArticleComment = components['schemas']['Comment'];
  */
 @Component({
   selector: 'rw-article-comments',
-  imports: [DatePipe, Button, Textarea],
+  imports: [DatePipe, Button, Textarea, ConfirmDialog],
   styleUrl: './article-comments.css',
   template: `
     <section class="comments">
-      <h2 class="comments-heading">Comments</h2>
+      <!-- tabindex="-1": the heading is programmatically focusable — where
+           focus lands once a confirmed retraction has taken the pressed
+           control away with the Comment — without joining the tab order. -->
+      <h2 class="comments-heading" #commentsHeading tabindex="-1">Comments</h2>
       @if (loadFailed()) {
         <p class="load-failed">The conversation could not be loaded.</p>
       } @else {
@@ -55,7 +69,7 @@ type ArticleComment = components['schemas']['Comment'];
                   class="comment-delete"
                   variant="ghost"
                   size="sm"
-                  (click)="retract(comment)"
+                  (click)="askToDelete(comment, $event)"
                 >
                   Delete
                 </lib-button>
@@ -83,9 +97,23 @@ type ArticleComment = components['schemas']['Comment'];
           </form>
         }
       }
-      @if (retractFailure(); as message) {
-        <p class="form-error">{{ message }}</p>
-      }
+      <!-- The section's one Confirm dialog (ticket 04): a retraction asks
+           here before anything travels. The DELETE leaves only after
+           Confirm; a refusal speaks inside the dialog, and a cancel
+           returns focus to the control the writer pressed. -->
+      <lib-confirm-dialog
+        heading="Delete comment?"
+        [(open)]="deleteDialogOpen"
+        confirmLabel="Delete"
+        confirmVariant="destructive"
+        pendingLabel="Deleting…"
+        [pending]="deleteInFlight()"
+        [error]="deleteFailure()"
+        (confirmed)="onDeleteConfirmed()"
+        (cancelled)="onDeleteCancelled()"
+      >
+        This can't be undone.
+      </lib-confirm-dialog>
     </section>
   `,
 })
@@ -97,12 +125,67 @@ export class ArticleComments implements OnInit {
   private readonly transport = inject(ApiTransport);
   private readonly session = inject(SessionService);
 
-  /** The Conversation the API listed, in the order it arrived. */
+  /** The conversation the API listed, in the order it arrived. */
   private readonly comments = signal<ArticleComment[]>([]);
   /** The conversation the section could not load: an honest empty state. */
   private readonly loadFailed = signal(false);
-  /** The words of a refused retraction, or null while none is owed. */
-  private readonly retractFailure = signal<string | null>(null);
+
+  /**
+   * The section's one Confirm dialog (ticket 04): the writer's Delete
+   * interrupts the page with it instead of retracting at once. Two-way
+   * bound: the dialog's own dismissals write it back, and the section
+   * closes it once a confirmed DELETE has actually succeeded.
+   */
+  protected readonly deleteDialogOpen = model(false);
+
+  /** The Comment the writer asked to delete, held while the dialog holds
+   * the decision — and the DELETE, once confirmed, names it by this same
+   * id. Null while no deletion awaits the writer's choice. */
+  private readonly commentAwaitingDelete = signal<ArticleComment | null>(null);
+
+  /** Whether the DELETE travels: the dialog holds pending while the
+   * request does, refusing every dismissal until the API answers. */
+  private readonly deleteInFlight = signal(false);
+
+  /** The words of a refused DELETE, spoken inside the dialog — the reason
+   * for the refusal lands where the choice was made, and Confirm accepts
+   * the retry. Null while none is owed. */
+  private readonly deleteFailure = signal<string | null>(null);
+
+  /** The Delete control's button the writer pressed: where focus returns
+   * when they cancel — their place on the page, never dropped. */
+  private readonly pressedDeleteButton = signal<HTMLElement | null>(null);
+
+  /** The Comments heading: a successful retraction takes the pressed
+   * control away with the Comment, so the conversation's head is where
+   * focus lands next. */
+  private readonly commentsHeading = viewChild<ElementRef<HTMLHeadingElement>>('commentsHeading');
+
+  /**
+   * Where focus owes a landing once the dialog is gone: the pressed
+   * Delete control on a cancellation, the Comments heading on a success.
+   * The after-render effect below spends it — after-render hooks run
+   * after the dialog has actually closed (change detection runs first in
+   * the tick), so the landing target is never inert behind the modal.
+   */
+  private readonly focusOwed = signal<'cancel' | 'success' | null>(null);
+
+  constructor() {
+    // The focus landing, spent once: the dialog is gone by the time this
+    // runs, so whichever target it names is focusable.
+    afterRenderEffect(() => {
+      const owed = this.focusOwed();
+      if (owed === null) {
+        return;
+      }
+      this.focusOwed.set(null);
+      if (owed === 'success') {
+        this.commentsHeading()?.nativeElement.focus();
+      } else {
+        this.pressedDeleteButton()?.focus();
+      }
+    });
+  }
 
   /** The composer's model: what the writer types. */
   private readonly model = signal<{ body: string }>({ body: '' });
@@ -185,20 +268,52 @@ export class ArticleComments implements OnInit {
     });
   }
 
-  /**
-   * A retraction: the DELETE on the Comment's own endpoint, naming it by
-   * the id the API gave it. The retracted Comment leaves the conversation;
-   * a refused retraction leaves it untouched, and the API's own words
-   * speak.
-   */
-  protected async retract(comment: ArticleComment): Promise<void> {
-    this.retractFailure.set(null);
+  /** The writer pressed a Delete control: the dialog asks before anything
+   * travels. The pressed control itself is remembered — a cancellation
+   * returns focus to it. */
+  protected askToDelete(comment: ArticleComment, event: Event): void {
+    const button = (event.target as HTMLElement).querySelector('button');
+    if (button instanceof HTMLElement) {
+      this.pressedDeleteButton.set(button);
+    }
+    this.deleteFailure.set(null);
+    this.commentAwaitingDelete.set(comment);
+    this.deleteDialogOpen.set(true);
+  }
+
+  /** The writer said yes. The DELETE travels naming the Comment's id;
+   * the dialog holds pending while it does. Only a success closes the
+   * dialog and retracts the Comment. */
+  protected async onDeleteConfirmed(): Promise<void> {
+    const comment = this.commentAwaitingDelete();
+    if (comment === null) {
+      return;
+    }
+    this.deleteFailure.set(null);
+    this.deleteInFlight.set(true);
     try {
       await this.transport.deleteComment(this.slug(), comment.id);
+      // The retraction succeeded: the Comment leaves the rendered
+      // conversation, the dialog closes, and focus lands on the heading —
+      // the pressed control went away with it.
       this.comments.update((existing) => existing.filter((kept) => kept.id !== comment.id));
+      this.deleteDialogOpen.set(false);
+      this.focusOwed.set('success');
     } catch (error) {
-      this.retractFailure.set(this.messageFrom(error));
+      // The API refused: its own words speak inside the dialog — where
+      // the choice was made — and Confirm accepts the retry.
+      this.deleteFailure.set(this.messageFrom(error));
+    } finally {
+      this.deleteInFlight.set(false);
     }
+  }
+
+  /** The writer backed out. Nothing traveled; the dialog's own dismissal
+   * closed it, and focus returns to the Delete control they pressed. */
+  protected onDeleteCancelled(): void {
+    this.commentAwaitingDelete.set(null);
+    this.deleteFailure.set(null);
+    this.focusOwed.set('cancel');
   }
 
   /**

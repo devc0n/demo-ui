@@ -114,10 +114,18 @@ describe('ArticleComments', () => {
   /** Open the section the way the article screen embeds it: built, told
    * which Article's conversation to carry, rendered — which is what starts
    * the conversation load, so an armed rejection is handled the moment it
-   * is armed — and let to settle. */
+   * is armed — and let to settle. jsdom only focuses elements connected to
+   * a document, so the section lives in the document for the focus story
+   * to be meaningful (cancel returns to the Delete control; a successful
+   * deletion lands focus on the Comments heading). A test may open the
+   * section more than once; only one section is ever on screen. */
   async function openSection(): Promise<void> {
+    document.body.querySelectorAll('rw-article-comments').forEach((stale) => {
+      stale.remove();
+    });
     fixture = TestBed.createComponent(ArticleComments);
     fixture.componentRef.setInput('slug', 'how-to-npm');
+    document.body.appendChild(fixture.nativeElement);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -188,15 +196,78 @@ describe('ArticleComments', () => {
     fixture.detectChanges();
   }
 
-  /** Retract a rendered Comment the way its writer does: press its Delete. */
-  async function retract(comment: HTMLElement): Promise<void> {
-    const deleteButton = comment.querySelector<HTMLElement>('.comment-delete');
-    if (deleteButton === null) {
+  /** Press a rendered Comment's Delete the way its writer does. */
+  async function pressDelete(comment: HTMLElement): Promise<void> {
+    const deleteControl = comment.querySelector<HTMLElement>('.comment-delete');
+    if (deleteControl === null) {
       throw new Error('The Comment renders no delete control');
     }
-    deleteButton.click();
+    deleteControl.click();
     await fixture.whenStable();
     fixture.detectChanges();
+  }
+
+  /** The section's one Confirm dialog, as the DOM carries it. */
+  function dialog(): HTMLDialogElement {
+    const found = host().querySelector<HTMLDialogElement>('lib-confirm-dialog dialog');
+    if (found === null) {
+      throw new Error('The section renders no confirm dialog');
+    }
+    return found;
+  }
+
+  /** The dialog's Confirm button, or a loud failure. */
+  function dialogConfirmButton(): HTMLButtonElement {
+    const found = dialog().querySelector<HTMLButtonElement>('.lib-confirm-dialog-confirm button');
+    if (found === null) {
+      throw new Error('The dialog renders no confirm button');
+    }
+    return found;
+  }
+
+  /** The dialog's Cancel button, or a loud failure. */
+  function dialogCancelButton(): HTMLButtonElement {
+    const found = dialog().querySelector<HTMLButtonElement>('.lib-confirm-dialog-cancel button');
+    if (found === null) {
+      throw new Error('The dialog renders no cancel button');
+    }
+    return found;
+  }
+
+  /** Confirm the dialog the way a writer whose choice is yes does:
+   * press, let it settle. */
+  async function confirmDeleteDialog(): Promise<void> {
+    dialogConfirmButton().click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  /** Back out of the dialog the way a writer whose choice is no does:
+   * press Cancel, let it settle. */
+  async function cancelDeleteDialog(): Promise<void> {
+    dialogCancelButton().click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  /** The Delete control's button — the focus target a cancellation
+   * returns to. */
+  function deleteButtonOf(comment: HTMLElement): HTMLButtonElement {
+    const button = comment.querySelector<HTMLButtonElement>('.comment-delete button');
+    if (button === null) {
+      throw new Error('The Comment renders no delete button');
+    }
+    return button;
+  }
+
+  /** The Comments heading — where focus lands once a retraction has
+   * succeeded. */
+  function commentsHeading(): HTMLElement {
+    const found = host().querySelector<HTMLElement>('.comments-heading');
+    if (found === null) {
+      throw new Error('The section renders no comments heading');
+    }
+    return found;
   }
 
   describe('the conversation', () => {
@@ -263,35 +334,124 @@ describe('ArticleComments', () => {
         expect(deleteControls()).toHaveLength(1);
       });
 
-      it("retract the reader's own Comment, and it leaves the conversation", async () => {
-        await retract(commentOf('jake'));
+      it('asks before retracting: pressing Delete opens the dialog, and no DELETE travels', async () => {
+        await pressDelete(commentOf('jake'));
+
+        // The press interrupts the page with the dialog — a misclick costs
+        // a dialog, not the work. Nothing travels until the choice is made.
+        expect(fake.deleted).toHaveLength(0);
+        // The interruption carries the ticket's copy, word for word.
+        expect(dialog().querySelector('.lib-confirm-dialog-heading')?.textContent).toBe(
+          'Delete comment?',
+        );
+        expect(dialog().querySelector('.lib-confirm-dialog-message')?.textContent).toContain(
+          "This can't be undone.",
+        );
+        expect(dialogConfirmButton().textContent.trim()).toBe('Delete');
+        expect(dialogCancelButton().textContent.trim()).toBe('Cancel');
+        // The Comment stays while the dialog holds the decision.
+        expect(dialog().open).toBe(true);
+        expect(commentOf('jake').querySelector('.comment-body')?.textContent).toContain(
+          'Publishing with care is the whole trick.',
+        );
+      });
+
+      it('cancels: no DELETE travels, the Comment stays, and focus returns to its Delete control', async () => {
+        await pressDelete(commentOf('jake'));
+        await cancelDeleteDialog();
+
+        // The writer backed out: nothing was retracted…
+        expect(fake.deleted).toHaveLength(0);
+        expect(commentOf('jake').querySelector('.comment-body')?.textContent).toContain(
+          'Publishing with care is the whole trick.',
+        );
+        expect(dialog().open).toBe(false);
+        // …and they keep their place on the page: focus returns to the
+        // Delete control they pressed, so the keyboard user is never
+        // dropped.
+        expect(document.activeElement).toBe(deleteButtonOf(commentOf('jake')));
+      });
+
+      it('confirms: the DELETE travels, the Comment leaves, the dialog closes, and focus lands on the heading', async () => {
+        await pressDelete(commentOf('jake'));
+        await confirmDeleteDialog();
 
         // The retraction travels the Comment's own endpoint, naming it by
         // the id the API gave it.
         expect(fake.deleted).toEqual([{ slug: 'how-to-npm', id: 1 }]);
         // The retracted Comment leaves the rendered conversation; the one
         // the reader did not write stays.
+        expect(host().textContent).not.toContain('Publishing with care is the whole trick.');
         expect(commentOf('mary').querySelector('.comment-body')?.textContent).toContain(
           'Care beats speed every time.',
         );
-        expect(host().textContent).not.toContain('Publishing with care is the whole trick.');
-        expect(deleteControls()).toHaveLength(0);
+        expect(dialog().open).toBe(false);
+        // The retracted Comment's control is gone with it, so the
+        // conversation's head is the writer's new place: focus lands on
+        // the Comments heading.
+        expect(document.activeElement).toBe(commentsHeading());
       });
 
-      it('keep the Comment when the retraction is rejected, and say so', async () => {
-        // A refused retraction: the conversation is untouched, and the
-        // API's own words speak — the writer retries or lets it be.
+      it('holds the dialog pending while the DELETE is in flight, and refuses dismissals', async () => {
+        let resolveDelete: () => void = () => {};
+        fake.deleteOutcome = new Promise<void>((resolve) => {
+          resolveDelete = resolve;
+        });
+
+        await pressDelete(commentOf('jake'));
+        dialogConfirmButton().click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        // The DELETE travels, and the dialog holds the page: Confirm
+        // yields with the in-flight label while the request travels.
+        expect(fake.deleted).toEqual([{ slug: 'how-to-npm', id: 1 }]);
+        expect(dialog().open).toBe(true);
+        expect(dialogConfirmButton().textContent).toContain('Deleting…');
+
+        // A dismissal while pending is refused — the API must answer
+        // before the dialog can go away.
+        await cancelDeleteDialog();
+        expect(dialog().open).toBe(true);
+
+        // The API answers: only then does the dialog close.
+        resolveDelete();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        expect(dialog().open).toBe(false);
+      });
+
+      it("speaks a refused DELETE inside the dialog, in the API's words, and lets the writer retry", async () => {
+        await pressDelete(commentOf('jake'));
+
+        // A refused retraction: the reason for the refusal speaks inside
+        // the dialog — where the choice was made — never as a paragraph
+        // on the page. The outcome is armed right before the Confirm, so
+        // the rejection is attended the moment the DELETE travels.
         fake.deleteOutcome = Promise.reject(
           new ApiTransportError([{ field: null, message: 'Not allowed.' }]),
         );
+        await confirmDeleteDialog();
 
-        await retract(commentOf('jake'));
-
-        expect(fake.deleted).toEqual([{ slug: 'how-to-npm', id: 1 }]);
+        expect(dialog().querySelector('[role="alert"]')?.textContent).toContain('Not allowed.');
+        // The Comment stays, and the dialog stays open for a retry.
         expect(commentOf('jake').querySelector('.comment-body')?.textContent).toContain(
           'Publishing with care is the whole trick.',
         );
-        expect(host().textContent).toContain('Not allowed.');
+        expect(dialog().open).toBe(true);
+        // The page-level retraction failure paragraph is gone: no
+        // paragraph outside the dialog carries the refusal.
+        expect(host().querySelector('p.form-error')?.textContent ?? '').not.toContain(
+          'Not allowed.',
+        );
+
+        // The retry: the writer confirms again, and this time it travels.
+        fake.deleteOutcome = Promise.resolve();
+        await confirmDeleteDialog();
+
+        expect(fake.deleted).toHaveLength(2);
+        expect(dialog().open).toBe(false);
+        expect(document.activeElement).toBe(commentsHeading());
       });
     });
   });
