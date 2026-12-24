@@ -1,5 +1,6 @@
 import {
   Component,
+  computed,
   effect,
   inject,
   input,
@@ -25,6 +26,11 @@ import { Button } from '../../atoms/button/button';
  * dismissal without confirming writes `open` back to false. Confirming
  * only emits — the consumer closes the dialog when the action has
  * actually succeeded.
+ *
+ * The dialog carries the busy and failure states of the action: while
+ * `pending` holds, every dismissal is refused and Confirm shows
+ * `pendingLabel` in the Button's busy state; a set `error` renders inside
+ * the dialog in a `role="alert"` region and Confirm accepts a retry.
  */
 @Component({
   selector: 'lib-confirm-dialog',
@@ -38,12 +44,15 @@ import { Button } from '../../atoms/button/button';
       role="alertdialog"
       [attr.aria-labelledby]="headingId"
       [attr.aria-describedby]="messageId"
-      (cancel)="cancel()"
+      (cancel)="onDialogCancel($event)"
       (click)="onDialogClick($event)"
       (close)="onDialogClose()"
     >
       <h2 class="lib-confirm-dialog-heading" [id]="headingId">{{ heading() }}</h2>
       <div class="lib-confirm-dialog-message" [id]="messageId"><ng-content /></div>
+      @if (error(); as errorMessage) {
+        <p class="lib-confirm-dialog-error" role="alert">{{ errorMessage }}</p>
+      }
       <div class="lib-confirm-dialog-actions">
         <lib-button class="lib-confirm-dialog-cancel" variant="secondary" (click)="cancel()">
           {{ cancelLabel() }}
@@ -51,9 +60,10 @@ import { Button } from '../../atoms/button/button';
         <lib-button
           class="lib-confirm-dialog-confirm"
           [variant]="confirmVariant()"
+          [busy]="pending()"
           (click)="confirm()"
         >
-          {{ confirmLabel() }}
+          {{ confirmButtonText() }}
         </lib-button>
       </div>
     </dialog>
@@ -84,6 +94,39 @@ export class ConfirmDialog {
   /** Whether a click on the backdrop cancels. The backdrop is the only
    * optional dismissal: Cancel and Escape always cancel. */
   readonly closeOnBackdrop = input(true);
+
+  /**
+   * Whether the confirmed action is in flight. While pending holds, every
+   * dismissal is ignored — the consumer must see whether the request
+   * succeeded before the dialog can go away — and Confirm shows
+   * `pendingLabel` in the Button's busy state until the consumer clears
+   * it.
+   */
+  readonly pending = input(false);
+
+  /** The Confirm button's label while the action is in flight. */
+  readonly pendingLabel = input('Working…');
+
+  /**
+   * The consumer's failure message for the confirmed action, in the API's
+   * own words. When set, it renders inside the dialog in a `role="alert"`
+   * region — the reason speaks where the choice was made — and Confirm
+   * accepts another press as a retry. The consumer clears it when it
+   * reopens the dialog or retries; the library only renders it.
+   */
+  readonly error = input<string | null>(null);
+
+  /**
+   * The Confirm button's rendered label: the pending label while the
+   * action is in flight, the confirm label otherwise. Derived state, so
+   * the two labels can never disagree with `pending`.
+   *
+   * protected rather than private: this ngc setup does not count template
+   * reads toward noUnusedLocals (the same reason as Button's classes()).
+   */
+  protected readonly confirmButtonText = computed(() =>
+    this.pending() ? this.pendingLabel() : this.confirmLabel(),
+  );
 
   /**
    * Id wiring for the dialog's accessible name and description
@@ -136,6 +179,23 @@ export class ConfirmDialog {
   }
 
   /**
+   * Escape arrives as the platform's cancel event. While pending, the
+   * dismissal is refused — and the platform's own default close must be
+   * prevented too, or Escape would close the dialog no matter what the
+   * guard in cancel() decides. (jsdom's dialog stand-in does not simulate
+   * the platform's default close, so this is verified by hand in
+   * Storybook.) When not pending, the event falls through to the regular
+   * dismissal.
+   */
+  protected onDialogCancel(event: Event): void {
+    if (this.pending()) {
+      event.preventDefault();
+      return;
+    }
+    this.cancel();
+  }
+
+  /**
    * Both a backdrop click and a click on the dialog's own padding arrive
    * targeted at the dialog element itself — the ::backdrop scrim is part
    * of the element's box. Only a click landing outside the element's
@@ -168,8 +228,15 @@ export class ConfirmDialog {
    * — which the bridge above turns into close() on the platform — and
    * emits `cancelled`. Cancel, Escape and a backdrop click (while
    * `closeOnBackdrop` holds) all go through here.
+   *
+   * While `pending` holds, the dismissal is refused instead: the consumer
+   * must see whether the in-flight action succeeded before the dialog can
+   * go away, so nothing is written and nothing is emitted.
    */
   protected cancel(): void {
+    if (this.pending()) {
+      return;
+    }
     this.open.set(false);
     this.cancelled.emit();
   }

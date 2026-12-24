@@ -87,10 +87,11 @@
   --lib-textarea-label-font-size: var(--font-size-sm);
   --lib-textarea-label-font-weight: 500;
 
-  /* Confirm dialog Molecule (ticket 02): surface metrics and the backdrop
-    scrim. Geometry defaults to Semantic values; the backdrop is a dimming
-    scrim and no Semantic tier role maps to one, so its raw value lives here
-    — the same precedent as the brightness factors above. */
+  /* Confirm dialog Molecule (tickets 02–03): surface metrics, the backdrop
+    scrim and the error banner. Geometry defaults to Semantic values; the
+    backdrop is a dimming scrim and no Semantic tier role maps to one, so
+    its raw value lives here — the same precedent as the brightness factors
+    above. */
   --lib-confirm-dialog-radius: var(--radius-xl);
   --lib-confirm-dialog-width: var(--width-sm);
   --lib-confirm-dialog-padding: var(--space-5);
@@ -98,4 +99,6 @@
   --lib-confirm-dialog-actions-gap: var(--space-3);
   --lib-confirm-dialog-heading-font-size: var(--font-size-lg);
   --lib-confirm-dialog-backdrop: oklch(0 0 0 / 50%);
+  --lib-confirm-dialog-error-padding: var(--space-3);
+  --lib-confirm-dialog-error-radius: var(--radius-sm);
 }
