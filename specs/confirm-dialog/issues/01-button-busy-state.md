@@ -1,7 +1,7 @@
 ---
 title: 01 — Button gets a busy state
 labels: [ready-for-agent]
-status: open
+status: closed
 created: 2026-12-23
 ---
 
