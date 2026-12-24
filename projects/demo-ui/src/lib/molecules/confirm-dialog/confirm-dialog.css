@@ -1,0 +1,38 @@
+/*
+ * Confirm dialog Molecule styles — expressed exclusively through Design
+ * tokens (ADR 0001). The surface takes the Semantic popover pair, and the
+ * backdrop is a dimming scrim: no Semantic tier role maps to a scrim, so
+ * its raw value lives in the Component tier — the same precedent as the
+ * destructive brightness factors. Component-tier tokens default to
+ * Semantic values, so both Themes work with zero component-specific
+ * dark-mode rules.
+ */
+
+.lib-confirm-dialog {
+  max-width: var(--lib-confirm-dialog-width);
+  padding: var(--lib-confirm-dialog-padding);
+  border-radius: var(--lib-confirm-dialog-radius);
+  background-color: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-md);
+}
+
+.lib-confirm-dialog-heading {
+  margin: 0 0 var(--lib-confirm-dialog-section-gap);
+  font-size: var(--lib-confirm-dialog-heading-font-size);
+}
+
+.lib-confirm-dialog-message {
+  margin: 0 0 var(--lib-confirm-dialog-section-gap);
+}
+
+.lib-confirm-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--lib-confirm-dialog-actions-gap);
+}
+
+/* The native backdrop: a dimming scrim over the page, same in both Themes. */
+.lib-confirm-dialog::backdrop {
+  background-color: var(--lib-confirm-dialog-backdrop);
+}
