@@ -1,7 +1,7 @@
 ---
 title: 03 — Confirm dialog: busy and error states
 labels: [ready-for-agent]
-status: open
+status: closed
 created: 2026-12-23
 ---
 
