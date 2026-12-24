@@ -108,6 +108,43 @@ class PreOpenedConfirmDialogHost {
 })
 class UnboundConfirmDialogHost {}
 
+/**
+ * The consumer carrying an in-flight action: `pending` and `error` bound
+ * from host state, driven from outside like the app will. `pendingLabel`
+ * is deliberately NOT bound — its default ("Working…") is the component's
+ * own contract.
+ */
+@Component({
+  imports: [ConfirmDialog],
+  template: `
+    <lib-confirm-dialog
+      heading="Delete comment?"
+      [(open)]="open"
+      [pending]="pending()"
+      [error]="error()"
+      (confirmed)="onConfirmed()"
+      (cancelled)="onCancelled()"
+    >
+      This can't be undone.
+    </lib-confirm-dialog>
+  `,
+})
+class BusyAndErrorConfirmDialogHost {
+  readonly open = model(false);
+  readonly pending = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly confirmedCount = signal(0);
+  readonly cancelledCount = signal(0);
+
+  onConfirmed(): void {
+    this.confirmedCount.update((count) => count + 1);
+  }
+
+  onCancelled(): void {
+    this.cancelledCount.update((count) => count + 1);
+  }
+}
+
 describe('Confirm dialog molecule', () => {
   let fixture: ComponentFixture<ConfirmDialogTestHost>;
   let host: ConfirmDialogTestHost;
@@ -175,6 +212,29 @@ describe('Confirm dialog molecule', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     return { fixture, host, root };
+  }
+
+  async function createBusyHost(): Promise<{
+    fixture: ComponentFixture<BusyAndErrorConfirmDialogHost>;
+    host: BusyAndErrorConfirmDialogHost;
+    root: HTMLElement;
+  }> {
+    const fixture = TestBed.createComponent(BusyAndErrorConfirmDialogHost);
+    const host = fixture.componentInstance;
+    const root = fixture.nativeElement as HTMLElement;
+    // jsdom only focuses elements connected to a document.
+    document.body.appendChild(root);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    return { fixture, host, root };
+  }
+
+  function dialogOf(target: ParentNode): HTMLDialogElement {
+    return requireElement(
+      target,
+      'lib-confirm-dialog dialog',
+      'a dialog element',
+    ) as HTMLDialogElement;
   }
 
   describe('open state', () => {
@@ -265,6 +325,13 @@ describe('Confirm dialog molecule', () => {
       expect(confirmButton().textContent.trim()).toBe('Confirm');
       expect(confirmButton().classList.contains('lib-button-default')).toBe(true);
     });
+
+    // The busy and failure states default to off: with `pending` and
+    // `error` unbound, Confirm is not busy and no alert region renders.
+    it('renders no busy state and no alert region by default', () => {
+      expect(confirmButton().hasAttribute('aria-busy')).toBe(false);
+      expect(dialog().querySelector('[role="alert"]')).toBeNull();
+    });
   });
 
   describe('cancel', () => {
@@ -319,6 +386,214 @@ describe('Confirm dialog molecule', () => {
       // itself, once the confirmed action has actually succeeded.
       expect(host.open()).toBe(true);
       expect(dialog().open).toBe(true);
+    });
+  });
+
+  describe('pending state', () => {
+    it('ignores Cancel while pending: the dialog stays open and emits nothing', async () => {
+      const { fixture: busy, host: busyHost, root: busyRoot } = await createBusyHost();
+      const busyDialog = dialogOf(busyRoot);
+
+      busyHost.open.set(true);
+      busyHost.pending.set(true);
+      await busy.whenStable();
+
+      const cancel = requireElement(
+        busyRoot,
+        'lib-confirm-dialog .lib-confirm-dialog-cancel button',
+        'a cancel button',
+      ) as HTMLButtonElement;
+      cancel.click();
+      await busy.whenStable();
+
+      // The dismissal is refused while the action is in flight: the
+      // consumer must see whether the request succeeded before the dialog
+      // can go away.
+      expect(busyHost.open()).toBe(true);
+      expect(busyDialog.open).toBe(true);
+      expect(busyHost.cancelledCount()).toBe(0);
+      expect(busyHost.confirmedCount()).toBe(0);
+
+      busyRoot.remove();
+    });
+
+    // jsdom does not synthesize Escape — the platform's cancel event is
+    // dispatched directly, the way a browser would deliver it. In a real
+    // browser the platform also closes the dialog after the cancel event
+    // unless the event is prevented, so refusing the default is part of
+    // the contract: the dialog must stay open while pending.
+    it("ignores the platform's cancel (Escape) while pending", async () => {
+      const { fixture: busy, host: busyHost, root: busyRoot } = await createBusyHost();
+      const busyDialog = dialogOf(busyRoot);
+
+      busyHost.open.set(true);
+      busyHost.pending.set(true);
+      await busy.whenStable();
+
+      const cancelEvent = new Event('cancel', { cancelable: true });
+      busyDialog.dispatchEvent(cancelEvent);
+      await busy.whenStable();
+
+      expect(cancelEvent.defaultPrevented).toBe(true);
+      expect(busyHost.open()).toBe(true);
+      expect(busyDialog.open).toBe(true);
+      expect(busyHost.cancelledCount()).toBe(0);
+      expect(busyHost.confirmedCount()).toBe(0);
+
+      busyRoot.remove();
+    });
+
+    // A backdrop click arrives as a click targeted at the dialog element
+    // itself; a non-zero coordinate reads as outside its degenerate
+    // (unlaid-out) box — the same steering the backdrop tests above use.
+    it('ignores a backdrop click while pending', async () => {
+      const { fixture: busy, host: busyHost, root: busyRoot } = await createBusyHost();
+      const busyDialog = dialogOf(busyRoot);
+
+      busyHost.open.set(true);
+      busyHost.pending.set(true);
+      await busy.whenStable();
+
+      busyDialog.dispatchEvent(new MouseEvent('click', { clientX: 10, clientY: 10 }));
+      await busy.whenStable();
+
+      expect(busyHost.open()).toBe(true);
+      expect(busyDialog.open).toBe(true);
+      expect(busyHost.cancelledCount()).toBe(0);
+      expect(busyHost.confirmedCount()).toBe(0);
+
+      busyRoot.remove();
+    });
+
+    // The busy Button keeps focus (no disabled attribute), so a keyboard
+    // user waiting on the request is never dropped to the page behind.
+    it('shows the pending label on a busy Confirm button that keeps focus', async () => {
+      const { fixture: busy, host: busyHost, root: busyRoot } = await createBusyHost();
+
+      busyHost.open.set(true);
+      await busy.whenStable();
+
+      const confirmButton = requireElement(
+        busyRoot,
+        'lib-confirm-dialog .lib-confirm-dialog-confirm button',
+        'a confirm button',
+      ) as HTMLButtonElement;
+      confirmButton.focus();
+      expect(document.activeElement).toBe(confirmButton);
+
+      busyHost.pending.set(true);
+      await busy.whenStable();
+
+      // The pending label replaces the confirm label…
+      expect(confirmButton.textContent.trim()).toBe('Working…');
+      // …the Button is busy (aria-busy exposed, never natively disabled)…
+      expect(confirmButton.getAttribute('aria-busy')).toBe('true');
+      expect(confirmButton.hasAttribute('disabled')).toBe(false);
+      // …and the focused Button keeps its focus through the transition.
+      expect(document.activeElement).toBe(confirmButton);
+
+      busyRoot.remove();
+    });
+
+    // The in-flight request is the consumer's; a second press must not
+    // fire it twice. The busy Button refuses activation until pending
+    // clears.
+    it('emits nothing when Confirm is pressed while pending', async () => {
+      const { fixture: busy, host: busyHost, root: busyRoot } = await createBusyHost();
+
+      busyHost.open.set(true);
+      busyHost.pending.set(true);
+      await busy.whenStable();
+
+      const confirmButton = requireElement(
+        busyRoot,
+        'lib-confirm-dialog .lib-confirm-dialog-confirm button',
+        'a confirm button',
+      ) as HTMLButtonElement;
+      confirmButton.click();
+      await busy.whenStable();
+
+      expect(busyHost.confirmedCount()).toBe(0);
+      expect(busyHost.cancelledCount()).toBe(0);
+      expect(busyHost.open()).toBe(true);
+
+      busyRoot.remove();
+    });
+  });
+
+  describe('error state', () => {
+    // A refused action explains itself inside the dialog, in the place the
+    // choice was made — announced to screen readers as an alert.
+    it('renders the error inside the dialog in a role="alert" region', async () => {
+      const { fixture: busy, host: busyHost, root: busyRoot } = await createBusyHost();
+
+      busyHost.open.set(true);
+      busyHost.error.set('The server refused the deletion: this comment anchors a locked thread.');
+      await busy.whenStable();
+
+      const alert = requireElement(dialogOf(busyRoot), '[role="alert"]', 'an alert region');
+      expect(alert.textContent.trim()).toBe(
+        'The server refused the deletion: this comment anchors a locked thread.',
+      );
+
+      busyRoot.remove();
+    });
+
+    // The default is no error: with `error` unset, the dialog renders no
+    // alert region at all.
+    it('renders no alert region while no error is set', async () => {
+      const { fixture: busy, host: busyHost, root: busyRoot } = await createBusyHost();
+
+      busyHost.open.set(true);
+      await busy.whenStable();
+
+      expect(dialogOf(busyRoot).querySelector('[role="alert"]')).toBeNull();
+
+      busyRoot.remove();
+    });
+
+    // The retry path: the first press confirms, the request fails (the
+    // consumer sets the error and clears pending), and a second press is
+    // accepted — one more click, not the whole flow.
+    it('accepts a retry after an error once pending clears: Confirm emits confirmed again', async () => {
+      const { fixture: busy, host: busyHost, root: busyRoot } = await createBusyHost();
+      const busyDialog = dialogOf(busyRoot);
+      const confirmButton = requireElement(
+        busyRoot,
+        'lib-confirm-dialog .lib-confirm-dialog-confirm button',
+        'a confirm button',
+      ) as HTMLButtonElement;
+
+      busyHost.open.set(true);
+      await busy.whenStable();
+
+      // The first press fires the action…
+      confirmButton.click();
+      await busy.whenStable();
+      expect(busyHost.confirmedCount()).toBe(1);
+
+      // …the action goes in flight…
+      busyHost.pending.set(true);
+      await busy.whenStable();
+      confirmButton.click();
+      await busy.whenStable();
+      // …and a second press while in flight fires nothing.
+      expect(busyHost.confirmedCount()).toBe(1);
+
+      // The request fails: the consumer records the error and clears
+      // pending. Confirm accepts the retry.
+      busyHost.error.set('The server refused the deletion.');
+      busyHost.pending.set(false);
+      await busy.whenStable();
+      confirmButton.click();
+      await busy.whenStable();
+
+      expect(busyHost.confirmedCount()).toBe(2);
+      // Confirmation never closes the dialog: the consumer owns that.
+      expect(busyHost.open()).toBe(true);
+      expect(busyDialog.open).toBe(true);
+
+      busyRoot.remove();
     });
   });
 
@@ -480,6 +755,22 @@ describe('Confirm dialog molecule', () => {
   describe('accessibility', () => {
     it('has no axe violations', async () => {
       expect(await axe(root)).toHaveNoViolations();
+    });
+
+    // The busy and failure states add rendered surface of their own — a
+    // busy Confirm button and a role="alert" error region — and must
+    // stay clean on their own, not only in the default rendering.
+    it('has no axe violations while pending with an error', async () => {
+      const { fixture: busy, host: busyHost, root: busyRoot } = await createBusyHost();
+
+      busyHost.open.set(true);
+      busyHost.pending.set(true);
+      busyHost.error.set('The server refused the deletion.');
+      await busy.whenStable();
+
+      expect(await axe(busyRoot)).toHaveNoViolations();
+
+      busyRoot.remove();
     });
   });
 });

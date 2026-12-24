@@ -26,6 +26,18 @@
   margin: 0 0 var(--lib-confirm-dialog-section-gap);
 }
 
+/* A refused action explains itself here: a compact banner on the
+ * destructive surface pair — the same pair the destructive Button carries,
+ * audited at WCAG AA in both Themes — so the failure reads clearly where
+ * the choice was made. */
+.lib-confirm-dialog-error {
+  margin: 0 0 var(--lib-confirm-dialog-section-gap);
+  padding: var(--lib-confirm-dialog-error-padding);
+  border-radius: var(--lib-confirm-dialog-error-radius);
+  background-color: var(--destructive);
+  color: var(--destructive-foreground);
+}
+
 .lib-confirm-dialog-actions {
   display: flex;
   justify-content: flex-end;
