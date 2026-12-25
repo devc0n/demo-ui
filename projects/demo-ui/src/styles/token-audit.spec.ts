@@ -148,6 +148,30 @@ describe('auditTokenSystem', () => {
     expect(problems).toContain('light: --card-foreground on --card is not a colour pair');
   });
 
+  it('fails a colour role written in a syntax it cannot read', () => {
+    const problems = audit({
+      semantic: SEMANTIC.replace(
+        "[data-theme='dark'] {",
+        ":root { --border: rgb(0 0 0); }\n[data-theme='dark'] {",
+      ),
+    });
+    expect(problems).toContain('--border: rgb(0 0 0) is not a supported colour (use hex or oklch)');
+  });
+
+  it('reads a Theme block whose selector list includes the Theme selector', () => {
+    const problems = audit({
+      semantic: SEMANTIC.replace(':root {', ":root, [data-theme='light'] {"),
+    });
+    expect(problems).toEqual([]);
+  });
+
+  it('reports each broken role once', () => {
+    const problems = audit({
+      semantic: SEMANTIC.replace('--muted: var(--white);', '--muted: var(--gone);'),
+    });
+    expect(problems.filter((p) => p === '--muted: --gone is not defined')).toHaveLength(1);
+  });
+
   it('reports an unresolvable role', () => {
     const problems = audit({
       semantic: SEMANTIC.replace('--muted: var(--white);', '--muted: var(--gone);'),

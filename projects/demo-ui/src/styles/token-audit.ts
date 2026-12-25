@@ -16,6 +16,7 @@ export interface TokenSources {
 
 export type Rgba = readonly [r: number, g: number, b: number, a: number];
 type Theme = ReadonlyMap<string, string>;
+type ContrastPair = readonly [fg: string, bg: string, min: number];
 
 const LIGHT = ':root';
 const DARK = "[data-theme='dark']";
@@ -30,7 +31,9 @@ const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 export function customProperties(css: string, selector?: string): Map<string, string> {
   const props = new Map<string, string>();
   for (const [, sel = '', body = ''] of stripComments(css).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    if (selector !== undefined && sel.trim() !== selector) continue;
+    if (selector !== undefined && !sel.split(',').some((part) => part.trim() === selector)) {
+      continue;
+    }
     for (const [, name = '', value = ''] of body.matchAll(/(--[\w-]+)\s*:\s*([^;]+)/g)) {
       props.set(name, value.trim());
     }
@@ -129,7 +132,16 @@ export function auditTokenSystem({ tokens, semantic, stylesheets }: TokenSources
   const darkRoles = customProperties(semantic, DARK);
   const colorOf = (theme: Theme, role: string) => {
     try {
-      return parseColor(resolveToken(theme, role));
+      const value = resolveToken(theme, role);
+      const color = parseColor(value);
+      // A colour the parser cannot read must fail loudly, not pass as a theme-independent role.
+      if (
+        !color &&
+        /^(?:#|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(|transparent$)/i.test(value)
+      ) {
+        problems.push(`${role}: ${value} is not a supported colour (use hex or oklch)`);
+      }
+      return color;
     } catch (error) {
       problems.push(`${role}: ${(error as Error).message}`);
       return undefined;
@@ -145,15 +157,15 @@ export function auditTokenSystem({ tokens, semantic, stylesheets }: TokenSources
   }
 
   // 3. Contrast per Theme: `--x-foreground` on `--x` (and `--foreground` on `--background`) at 4.5:1, the ring at 3:1.
-  const pairs: [fg: string, bg: string, min: number][] = [
+  const pairs: ContrastPair[] = [
     ...roles
       .filter((role) => role.endsWith('foreground'))
-      .map((fg): [string, string, number] => [
+      .map((fg): ContrastPair => [
         fg,
         fg === '--foreground' ? '--background' : fg.replace(/-foreground$/, ''),
         TEXT_MIN,
       ]),
-    ...RING_SURFACES.map((s): [string, string, number] => ['--ring', `--${s}`, RING_MIN]),
+    ...RING_SURFACES.map((s): ContrastPair => ['--ring', `--${s}`, RING_MIN]),
   ];
   for (const [themeName, theme] of Object.entries(themes)) {
     const page = colorOf(theme, '--background');
@@ -173,5 +185,6 @@ export function auditTokenSystem({ tokens, semantic, stylesheets }: TokenSources
       }
     }
   }
-  return problems;
+  // A broken role is met once per pair it is in; report it once.
+  return [...new Set(problems)];
 }
