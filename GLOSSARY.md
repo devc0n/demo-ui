@@ -31,7 +31,7 @@ A visual identity: one complete set of **Reference tier** and **Semantic tier** 
 _Avoid_: theme, skin, white-label
 
 **Styles entry**:
-The single stylesheet the library ships that imports all three **Design token** tiers in order, giving a consumer the full system in one import.
+The single stylesheet the library ships that imports all three **Design token** tiers in order and sets the root typeface from the **Semantic tier**, giving a consumer the full system in one import.
 _Avoid_: theme file, main.css
 
 ### Atomic design

@@ -2,8 +2,8 @@
  * Token-system audit: reads the Design token tiers and every stylesheet as
  * plain text and reports what breaks the system — undefined token references,
  * literal typography, Semantic roles missing from a Theme, and WCAG AA
- * contrast failures. Pure
- * functions only, so the same audit runs unchanged on every Brand branch.
+ * contrast failures. Pure functions only, so the same audit runs unchanged on
+ * every Brand branch.
  */
 
 export interface TokenSources {
@@ -29,6 +29,24 @@ const RING_MIN = 3;
 const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
 /** Custom properties declared in rule blocks whose selector is exactly `selector` (or any selector when omitted). */
+/**
+ * A font-family/font-weight/font declaration, or a token carrying one
+ * (`--lib-*-font-weight`). Reference and Semantic roles (`--ref-font-weight-700`,
+ * `--font-weight-bold`) don't end in the property name, so they may hold literals.
+ */
+const FONT_DECLARATION =
+  /(?<=[{;\s])(--[\w-]*-font-(?:family|weight)|font(?:-family|-weight)?)\s*:\s*([^;}]+)/gi;
+/** The only values a font declaration may take besides `inherit`: one role or font token, no fallback. */
+const FONT_TOKEN: Partial<Record<string, RegExp>> = {
+  family: /^var\(\s*--(font-family-sans|[\w-]+-font-family)\s*\)$/,
+  weight: /^var\(\s*--(font-weight-[\w-]+|[\w-]+-font-weight)\s*\)$/,
+};
+const FONT_ROLE_HINT = {
+  family: '--font-family-sans',
+  weight: 'a --font-weight-* role',
+  font: '--font-family-sans and a --font-weight-* role',
+};
+
 export function customProperties(css: string, selector?: string): Map<string, string> {
   const props = new Map<string, string>();
   for (const [, sel = '', body = ''] of stripComments(css).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
@@ -129,14 +147,12 @@ export function auditTokenSystem({ tokens, semantic, stylesheets }: TokenSources
   }
 
   // 2. Typography stays token-driven: font family and weight come from Semantic roles (or are inherited).
-  for (const css of stylesheets) {
-    for (const [, prop = '', value = ''] of stripComments(css).matchAll(
-      /(?<![\w-])(font-family|font-weight)\s*:\s*([^;}]+)/g,
-    )) {
+  for (const css of [...tokens, ...stylesheets]) {
+    for (const [, prop = '', value = ''] of stripComments(css).matchAll(FONT_DECLARATION)) {
       const literal = value.trim();
-      if (literal === 'inherit' || literal.startsWith('var(')) continue;
-      const role = prop === 'font-family' ? '--font-family-sans' : 'a --font-weight-* role';
-      problems.push(`literal ${prop}: ${literal} (use ${role})`);
+      const kind = /family$/i.test(prop) ? 'family' : /weight$/i.test(prop) ? 'weight' : 'font';
+      if (/^inherit(\s*!important)?$/i.test(literal) || FONT_TOKEN[kind]?.test(literal)) continue;
+      problems.push(`literal ${prop}: ${literal} (use ${FONT_ROLE_HINT[kind]})`);
     }
   }
 

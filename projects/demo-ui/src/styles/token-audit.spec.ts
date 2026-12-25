@@ -34,6 +34,8 @@ describe('Design token system (current Brand)', () => {
 const SEMANTIC = `
   :root {
     --space-1: 1rem;
+    --font-family-sans: var(--sans);
+    --font-weight-bold: var(--weight-700);
     --background: var(--white);
     --foreground: var(--black);
     --card: var(--white);
@@ -58,12 +60,12 @@ const SEMANTIC = `
     --ring: var(--white);
   }
 `;
-const REFERENCE = ':root { --white: #fff; --black: #000; }';
+const REFERENCE = ':root { --white: #fff; --black: #000; --sans: Arial; --weight-700: 700; }';
 
-function audit(edit: { semantic?: string; stylesheet?: string } = {}) {
+function audit(edit: { semantic?: string; stylesheet?: string; component?: string } = {}) {
   const sem = edit.semantic ?? SEMANTIC;
   return auditTokenSystem({
-    tokens: [REFERENCE, sem],
+    tokens: [REFERENCE, sem, edit.component ?? ''],
     semantic: sem,
     stylesheets: [edit.stylesheet ?? '.x { padding: var(--space-1); }'],
   });
@@ -100,10 +102,36 @@ describe('auditTokenSystem', () => {
     ]);
   });
 
-  it('accepts inherited and token-driven font declarations', () => {
-    const stylesheet = `.x { font-family: inherit; font-weight: var(--space-1); }
-      .y { font-family: var(--space-1); }`;
+  it('accepts inherited and font-token declarations', () => {
+    const stylesheet = `.x { --lib-x-font-weight: var(--font-weight-bold); }
+      .y { font-family: inherit !important; font-weight: var(--font-weight-bold); }
+      .z { font-family: var(--font-family-sans); font-weight: var( --lib-x-font-weight ); }`;
     expect(audit({ stylesheet })).toEqual([]);
+  });
+
+  it('fails on font tokens that smuggle in a literal or the wrong role', () => {
+    const stylesheet = `.x { font-weight: var(--font-weight-bold, 700); font-family: var(--space-1); }`;
+    expect(audit({ stylesheet })).toEqual([
+      'literal font-weight: var(--font-weight-bold, 700) (use a --font-weight-* role)',
+      'literal font-family: var(--space-1) (use --font-family-sans)',
+    ]);
+  });
+
+  it('fails on the font shorthand and on any letter case', () => {
+    const stylesheet = '.x { font: bold 1rem Arial; } .y { FONT-WEIGHT: 600; }';
+    expect(audit({ stylesheet })).toEqual([
+      'literal font: bold 1rem Arial (use --font-family-sans and a --font-weight-* role)',
+      'literal FONT-WEIGHT: 600 (use a --font-weight-* role)',
+    ]);
+  });
+
+  it('fails on a raw font weight in a Component tier or local token', () => {
+    expect(audit({ component: ':root { --lib-label-font-weight: 500; }' })).toEqual([
+      'literal --lib-label-font-weight: 500 (use a --font-weight-* role)',
+    ]);
+    expect(audit({ stylesheet: '.x { --lib-link-font-family: serif; }' })).toEqual([
+      'literal --lib-link-font-family: serif (use --font-family-sans)',
+    ]);
   });
 
   it('ignores font declarations inside comments', () => {
