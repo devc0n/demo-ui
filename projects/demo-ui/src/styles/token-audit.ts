@@ -1,7 +1,8 @@
 /*
  * Token-system audit: reads the Design token tiers and every stylesheet as
  * plain text and reports what breaks the system — undefined token references,
- * Semantic roles missing from a Theme, and WCAG AA contrast failures. Pure
+ * literal typography, Semantic roles missing from a Theme, and WCAG AA
+ * contrast failures. Pure
  * functions only, so the same audit runs unchanged on every Brand branch.
  */
 
@@ -127,7 +128,19 @@ export function auditTokenSystem({ tokens, semantic, stylesheets }: TokenSources
     if (!defined.has(name)) problems.push(`var(${name}) is referenced but never defined`);
   }
 
-  // 2. Brand completeness: every colour role is set per Theme, and no Theme invents a role.
+  // 2. Typography stays token-driven: font family and weight come from Semantic roles (or are inherited).
+  for (const css of stylesheets) {
+    for (const [, prop = '', value = ''] of stripComments(css).matchAll(
+      /(?<![\w-])(font-family|font-weight)\s*:\s*([^;}]+)/g,
+    )) {
+      const literal = value.trim();
+      if (literal === 'inherit' || literal.startsWith('var(')) continue;
+      const role = prop === 'font-family' ? '--font-family-sans' : 'a --font-weight-* role';
+      problems.push(`literal ${prop}: ${literal} (use ${role})`);
+    }
+  }
+
+  // 3. Brand completeness: every colour role is set per Theme, and no Theme invents a role.
   const roles = [...customProperties(semantic, LIGHT).keys()];
   const darkRoles = customProperties(semantic, DARK);
   const colorOf = (theme: Theme, role: string) => {
@@ -156,7 +169,7 @@ export function auditTokenSystem({ tokens, semantic, stylesheets }: TokenSources
     if (!roles.includes(role)) problems.push(`${role} is in the dark Theme only`);
   }
 
-  // 3. Contrast per Theme: `--x-foreground` on `--x` (and `--foreground` on `--background`) at 4.5:1, the ring at 3:1.
+  // 4. Contrast per Theme: `--x-foreground` on `--x` (and `--foreground` on `--background`) at 4.5:1, the ring at 3:1.
   const pairs: ContrastPair[] = [
     ...roles
       .filter((role) => role.endsWith('foreground'))

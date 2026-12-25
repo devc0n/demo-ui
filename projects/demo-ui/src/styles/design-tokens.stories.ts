@@ -27,7 +27,7 @@ export const SemanticTokens: Story = {
   render: () => ({
     template: `
       <div
-        style="background: var(--background); color: var(--foreground); padding: var(--space-6); border-radius: var(--radius-lg); font-family: system-ui, sans-serif"
+        style="background: var(--background); color: var(--foreground); padding: var(--space-6); border-radius: var(--radius-lg)"
       >
         <h1 style="font-size: var(--font-size-lg); margin: 0 0 var(--space-2)">
           Semantic Design tokens

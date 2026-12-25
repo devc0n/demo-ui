@@ -10,3 +10,8 @@
 @import './tokens/reference.css';
 @import './tokens/semantic.css';
 @import './tokens/component.css';
+
+/* The Brand's typeface; components inherit it (`font-family: inherit`). */
+:root {
+  font-family: var(--font-family-sans);
+}

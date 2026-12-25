@@ -72,9 +72,7 @@
   /* Textarea Atom (ticket 05): the editor's markdown-body primitive.
    * Geometry mirrors the Button/Link convention — radius, padding and font
    * size default to Semantic values, and the minimum height is arithmetic
-   * on the spacing scale, so no raw values enter this tier except the
-   * label's font weight, which has no Semantic role (the brightness
-   * factors above are the other Component-tier raw-value precedent). */
+   * on the spacing scale, so no raw values enter this tier. */
   --lib-textarea-radius: var(--radius-md);
 
   --lib-textarea-min-height: calc(var(--space-8) * 4);
@@ -85,7 +83,7 @@
   --lib-textarea-font-size: var(--font-size-base);
 
   --lib-textarea-label-font-size: var(--font-size-sm);
-  --lib-textarea-label-font-weight: 500;
+  --lib-textarea-label-font-weight: var(--font-weight-medium);
 
   /* Confirm dialog Molecule (tickets 02–03): surface metrics, the backdrop
     scrim and the error banner. Geometry defaults to Semantic values; the

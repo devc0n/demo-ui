@@ -29,8 +29,7 @@ const meta: Meta<Accordion> = {
 export default meta;
 type Story = StoryObj<Accordion>;
 
-const wrapperStyle =
-  'display: flex; flex-direction: column; gap: var(--space-4); font-family: system-ui, sans-serif';
+const wrapperStyle = 'display: flex; flex-direction: column; gap: var(--space-4)';
 
 /** One item: the header button plus the content projected into the panel. */
 const item = (title: string, body: string, disabled = false): string =>

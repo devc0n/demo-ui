@@ -47,7 +47,7 @@ export const Combinations: Story = {
   render: () => ({
     template: `
       <div
-        style="display: flex; flex-direction: column; gap: var(--space-6); font-family: system-ui, sans-serif"
+        style="display: flex; flex-direction: column; gap: var(--space-6)"
       >
         ${VARIANTS.map(
           (variant) => `
@@ -90,7 +90,7 @@ export const Busy: Story = {
   render: () => ({
     template: `
       <div
-        style="display: flex; flex-direction: column; gap: var(--space-5); font-family: system-ui, sans-serif"
+        style="display: flex; flex-direction: column; gap: var(--space-5)"
       >
         <section>
           <h3 style="${headingStyle}">Light theme (default)</h3>

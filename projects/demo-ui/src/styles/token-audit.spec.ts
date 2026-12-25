@@ -25,7 +25,7 @@ describe('Design token system (current Brand)', () => {
     expect(stylesheets.length).toBeGreaterThan(10);
   });
 
-  it('has no undefined references, a complete dark Theme and AA contrast in both Themes', () => {
+  it('has no undefined references or literal typography, a complete dark Theme and AA contrast', () => {
     expect(auditTokenSystem(sources)).toEqual([]);
   });
 });
@@ -86,6 +86,28 @@ describe('auditTokenSystem', () => {
 
   it('ignores references inside comments', () => {
     expect(audit({ stylesheet: '/* var(--nope) */ .x { margin: 0; }' })).toEqual([]);
+  });
+
+  it('fails on a literal font weight in a stylesheet', () => {
+    expect(audit({ stylesheet: '.x { font-weight: bold; }' })).toEqual([
+      'literal font-weight: bold (use a --font-weight-* role)',
+    ]);
+  });
+
+  it('fails on a literal font family in a stylesheet', () => {
+    expect(audit({ stylesheet: '.x { font-family: Arial, sans-serif; }' })).toEqual([
+      'literal font-family: Arial, sans-serif (use --font-family-sans)',
+    ]);
+  });
+
+  it('accepts inherited and token-driven font declarations', () => {
+    const stylesheet = `.x { font-family: inherit; font-weight: var(--space-1); }
+      .y { font-family: var(--space-1); }`;
+    expect(audit({ stylesheet })).toEqual([]);
+  });
+
+  it('ignores font declarations inside comments', () => {
+    expect(audit({ stylesheet: '/* font-weight: bold; */ .x { margin: 0; }' })).toEqual([]);
   });
 
   it('fails when a colour role is removed from the dark Theme', () => {
