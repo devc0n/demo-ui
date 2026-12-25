@@ -34,7 +34,8 @@
 
   --font-family-sans: var(--ref-font-family-noto);
   --font-weight-regular: var(--ref-font-weight-400);
-  --font-weight-medium: var(--ref-font-weight-500);
+  /* Only 400 and 700 faces ship; 500 would silently render as 400. */
+  --font-weight-medium: var(--ref-font-weight-700);
   --font-weight-bold: var(--ref-font-weight-700);
 
   --width-sm: var(--ref-width-sm);
