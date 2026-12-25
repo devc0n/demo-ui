@@ -1,4 +1,4 @@
-import { Component, model, signal } from '@angular/core';
+import { Component, model, signal, Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { axe } from 'vitest-axe';
 import { ConfirmDialog } from './confirm-dialog';
@@ -177,14 +177,6 @@ describe('Confirm dialog molecule', () => {
     return el;
   }
 
-  function dialog(): HTMLDialogElement {
-    return requireElement(
-      root,
-      'lib-confirm-dialog dialog',
-      'a dialog element',
-    ) as HTMLDialogElement;
-  }
-
   function cancelButton(): HTMLButtonElement {
     return requireElement(
       root,
@@ -201,28 +193,18 @@ describe('Confirm dialog molecule', () => {
     ) as HTMLButtonElement;
   }
 
-  async function createConfiguredHost(): Promise<{
-    fixture: ComponentFixture<ConfiguredConfirmDialogHost>;
-    host: ConfiguredConfirmDialogHost;
-    root: HTMLElement;
-  }> {
-    const fixture = TestBed.createComponent(ConfiguredConfirmDialogHost);
+  /**
+   * One factory for the specs' extra fixtures: the consumer component is
+   * created, connected to the document — jsdom only focuses elements
+   * connected to a document, so focus assertions stay meaningful — and
+   * settled before the test drives it. Callers remove the root when done.
+   */
+  async function createHost<T>(
+    component: Type<T>,
+  ): Promise<{ fixture: ComponentFixture<T>; host: T; root: HTMLElement }> {
+    const fixture = TestBed.createComponent(component);
     const host = fixture.componentInstance;
     const root = fixture.nativeElement as HTMLElement;
-    fixture.detectChanges();
-    await fixture.whenStable();
-    return { fixture, host, root };
-  }
-
-  async function createBusyHost(): Promise<{
-    fixture: ComponentFixture<BusyAndErrorConfirmDialogHost>;
-    host: BusyAndErrorConfirmDialogHost;
-    root: HTMLElement;
-  }> {
-    const fixture = TestBed.createComponent(BusyAndErrorConfirmDialogHost);
-    const host = fixture.componentInstance;
-    const root = fixture.nativeElement as HTMLElement;
-    // jsdom only focuses elements connected to a document.
     document.body.appendChild(root);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -239,15 +221,15 @@ describe('Confirm dialog molecule', () => {
 
   describe('open state', () => {
     it('starts closed: the dialog renders without the open attribute', () => {
-      expect(dialog().open).toBe(false);
-      expect(dialog().hasAttribute('open')).toBe(false);
+      expect(dialogOf(root).open).toBe(false);
+      expect(dialogOf(root).hasAttribute('open')).toBe(false);
     });
 
     it('shows the dialog when open becomes true', async () => {
       host.open.set(true);
       await fixture.whenStable();
-      expect(dialog().open).toBe(true);
-      expect(dialog().hasAttribute('open')).toBe(true);
+      expect(dialogOf(root).open).toBe(true);
+      expect(dialogOf(root).hasAttribute('open')).toBe(true);
     });
 
     it('hides the dialog again when open goes back to false', async () => {
@@ -255,8 +237,8 @@ describe('Confirm dialog molecule', () => {
       await fixture.whenStable();
       host.open.set(false);
       await fixture.whenStable();
-      expect(dialog().open).toBe(false);
-      expect(dialog().hasAttribute('open')).toBe(false);
+      expect(dialogOf(root).open).toBe(false);
+      expect(dialogOf(root).hasAttribute('open')).toBe(false);
     });
 
     // A platform-side close (no cancel event) must not leave the model
@@ -264,7 +246,7 @@ describe('Confirm dialog molecule', () => {
     it('follows a platform-side close without cancelling', async () => {
       host.open.set(true);
       await fixture.whenStable();
-      dialog().close();
+      dialogOf(root).close();
       await fixture.whenStable();
       expect(host.open()).toBe(false);
       expect(host.cancelledCount()).toBe(0);
@@ -330,7 +312,7 @@ describe('Confirm dialog molecule', () => {
     // `error` unbound, Confirm is not busy and no alert region renders.
     it('renders no busy state and no alert region by default', () => {
       expect(confirmButton().hasAttribute('aria-busy')).toBe(false);
-      expect(dialog().querySelector('[role="alert"]')).toBeNull();
+      expect(dialogOf(root).querySelector('[role="alert"]')).toBeNull();
     });
   });
 
@@ -343,7 +325,7 @@ describe('Confirm dialog molecule', () => {
       // The dismissal writes the model back through the two-way binding…
       expect(host.open()).toBe(false);
       // …and the platform follows the model.
-      expect(dialog().open).toBe(false);
+      expect(dialogOf(root).open).toBe(false);
       expect(host.cancelledCount()).toBe(1);
       expect(host.confirmedCount()).toBe(0);
     });
@@ -353,10 +335,10 @@ describe('Confirm dialog molecule', () => {
     it('closes the dialog and emits cancelled when the platform cancels (Escape)', async () => {
       host.open.set(true);
       await fixture.whenStable();
-      dialog().dispatchEvent(new Event('cancel'));
+      dialogOf(root).dispatchEvent(new Event('cancel'));
       await fixture.whenStable();
       expect(host.open()).toBe(false);
-      expect(dialog().open).toBe(false);
+      expect(dialogOf(root).open).toBe(false);
       expect(host.cancelledCount()).toBe(1);
       expect(host.confirmedCount()).toBe(0);
     });
@@ -366,8 +348,8 @@ describe('Confirm dialog molecule', () => {
     it('emits cancelled exactly once when the platform follows cancel with its close event', async () => {
       host.open.set(true);
       await fixture.whenStable();
-      dialog().dispatchEvent(new Event('cancel'));
-      dialog().dispatchEvent(new Event('close'));
+      dialogOf(root).dispatchEvent(new Event('cancel'));
+      dialogOf(root).dispatchEvent(new Event('close'));
       await fixture.whenStable();
       expect(host.cancelledCount()).toBe(1);
       expect(host.confirmedCount()).toBe(0);
@@ -385,13 +367,17 @@ describe('Confirm dialog molecule', () => {
       // Confirming is not a dismissal: the consumer closes the dialog
       // itself, once the confirmed action has actually succeeded.
       expect(host.open()).toBe(true);
-      expect(dialog().open).toBe(true);
+      expect(dialogOf(root).open).toBe(true);
     });
   });
 
   describe('pending state', () => {
     it('ignores Cancel while pending: the dialog stays open and emits nothing', async () => {
-      const { fixture: busy, host: busyHost, root: busyRoot } = await createBusyHost();
+      const {
+        fixture: busy,
+        host: busyHost,
+        root: busyRoot,
+      } = await createHost(BusyAndErrorConfirmDialogHost);
       const busyDialog = dialogOf(busyRoot);
 
       busyHost.open.set(true);
@@ -423,7 +409,11 @@ describe('Confirm dialog molecule', () => {
     // unless the event is prevented, so refusing the default is part of
     // the contract: the dialog must stay open while pending.
     it("ignores the platform's cancel (Escape) while pending", async () => {
-      const { fixture: busy, host: busyHost, root: busyRoot } = await createBusyHost();
+      const {
+        fixture: busy,
+        host: busyHost,
+        root: busyRoot,
+      } = await createHost(BusyAndErrorConfirmDialogHost);
       const busyDialog = dialogOf(busyRoot);
 
       busyHost.open.set(true);
@@ -447,7 +437,11 @@ describe('Confirm dialog molecule', () => {
     // itself; a non-zero coordinate reads as outside its degenerate
     // (unlaid-out) box — the same steering the backdrop tests above use.
     it('ignores a backdrop click while pending', async () => {
-      const { fixture: busy, host: busyHost, root: busyRoot } = await createBusyHost();
+      const {
+        fixture: busy,
+        host: busyHost,
+        root: busyRoot,
+      } = await createHost(BusyAndErrorConfirmDialogHost);
       const busyDialog = dialogOf(busyRoot);
 
       busyHost.open.set(true);
@@ -468,7 +462,11 @@ describe('Confirm dialog molecule', () => {
     // The busy Button keeps focus (no disabled attribute), so a keyboard
     // user waiting on the request is never dropped to the page behind.
     it('shows the pending label on a busy Confirm button that keeps focus', async () => {
-      const { fixture: busy, host: busyHost, root: busyRoot } = await createBusyHost();
+      const {
+        fixture: busy,
+        host: busyHost,
+        root: busyRoot,
+      } = await createHost(BusyAndErrorConfirmDialogHost);
 
       busyHost.open.set(true);
       await busy.whenStable();
@@ -499,7 +497,11 @@ describe('Confirm dialog molecule', () => {
     // fire it twice. The busy Button refuses activation until pending
     // clears.
     it('emits nothing when Confirm is pressed while pending', async () => {
-      const { fixture: busy, host: busyHost, root: busyRoot } = await createBusyHost();
+      const {
+        fixture: busy,
+        host: busyHost,
+        root: busyRoot,
+      } = await createHost(BusyAndErrorConfirmDialogHost);
 
       busyHost.open.set(true);
       busyHost.pending.set(true);
@@ -525,7 +527,11 @@ describe('Confirm dialog molecule', () => {
     // A refused action explains itself inside the dialog, in the place the
     // choice was made — announced to screen readers as an alert.
     it('renders the error inside the dialog in a role="alert" region', async () => {
-      const { fixture: busy, host: busyHost, root: busyRoot } = await createBusyHost();
+      const {
+        fixture: busy,
+        host: busyHost,
+        root: busyRoot,
+      } = await createHost(BusyAndErrorConfirmDialogHost);
 
       busyHost.open.set(true);
       busyHost.error.set('The server refused the deletion: this comment anchors a locked thread.');
@@ -542,7 +548,11 @@ describe('Confirm dialog molecule', () => {
     // The default is no error: with `error` unset, the dialog renders no
     // alert region at all.
     it('renders no alert region while no error is set', async () => {
-      const { fixture: busy, host: busyHost, root: busyRoot } = await createBusyHost();
+      const {
+        fixture: busy,
+        host: busyHost,
+        root: busyRoot,
+      } = await createHost(BusyAndErrorConfirmDialogHost);
 
       busyHost.open.set(true);
       await busy.whenStable();
@@ -556,7 +566,11 @@ describe('Confirm dialog molecule', () => {
     // consumer sets the error and clears pending), and a second press is
     // accepted — one more click, not the whole flow.
     it('accepts a retry after an error once pending clears: Confirm emits confirmed again', async () => {
-      const { fixture: busy, host: busyHost, root: busyRoot } = await createBusyHost();
+      const {
+        fixture: busy,
+        host: busyHost,
+        root: busyRoot,
+      } = await createHost(BusyAndErrorConfirmDialogHost);
       const busyDialog = dialogOf(busyRoot);
       const confirmButton = requireElement(
         busyRoot,
@@ -606,7 +620,7 @@ describe('Confirm dialog molecule', () => {
     // origin reads as inside the box (content, padding), any non-zero
     // coordinate as outside it (the backdrop).
     function backdropClick(): void {
-      dialog().dispatchEvent(new MouseEvent('click', { clientX: 10, clientY: 10 }));
+      dialogOf(root).dispatchEvent(new MouseEvent('click', { clientX: 10, clientY: 10 }));
     }
 
     function contentClick(): void {
@@ -625,7 +639,7 @@ describe('Confirm dialog molecule', () => {
       backdropClick();
       await fixture.whenStable();
       expect(host.open()).toBe(false);
-      expect(dialog().open).toBe(false);
+      expect(dialogOf(root).open).toBe(false);
       expect(host.cancelledCount()).toBe(1);
       expect(host.confirmedCount()).toBe(0);
     });
@@ -635,7 +649,7 @@ describe('Confirm dialog molecule', () => {
         fixture: configured,
         host: configuredHost,
         root: configuredRoot,
-      } = await createConfiguredHost();
+      } = await createHost(ConfiguredConfirmDialogHost);
       const configuredDialog = requireElement(
         configuredRoot,
         'lib-confirm-dialog dialog',
@@ -654,6 +668,8 @@ describe('Confirm dialog molecule', () => {
       expect(configuredDialog.open).toBe(true);
       expect(configuredHost.cancelledCount()).toBe(0);
       expect(configuredHost.confirmedCount()).toBe(0);
+
+      configuredRoot.remove();
     });
 
     it('never cancels on a click inside the dialog content', async () => {
@@ -662,7 +678,7 @@ describe('Confirm dialog molecule', () => {
       contentClick();
       await fixture.whenStable();
       expect(host.open()).toBe(true);
-      expect(dialog().open).toBe(true);
+      expect(dialogOf(root).open).toBe(true);
       expect(host.cancelledCount()).toBe(0);
       expect(host.confirmedCount()).toBe(0);
     });
@@ -674,10 +690,10 @@ describe('Confirm dialog molecule', () => {
     it('never cancels on a click inside the dialog box (its padding)', async () => {
       host.open.set(true);
       await fixture.whenStable();
-      dialog().dispatchEvent(new MouseEvent('click'));
+      dialogOf(root).dispatchEvent(new MouseEvent('click'));
       await fixture.whenStable();
       expect(host.open()).toBe(true);
-      expect(dialog().open).toBe(true);
+      expect(dialogOf(root).open).toBe(true);
       expect(host.cancelledCount()).toBe(0);
       expect(host.confirmedCount()).toBe(0);
     });
@@ -689,7 +705,7 @@ describe('Confirm dialog molecule', () => {
         fixture: configured,
         host: configuredHost,
         root: configuredRoot,
-      } = await createConfiguredHost();
+      } = await createHost(ConfiguredConfirmDialogHost);
 
       configuredHost.confirmLabel.set('Delete it');
       configuredHost.cancelLabel.set('Never mind');
@@ -711,12 +727,19 @@ describe('Confirm dialog molecule', () => {
       expect(confirm.textContent.trim()).toBe('Delete it');
       expect(cancel.textContent.trim()).toBe('Never mind');
       expect(confirm.classList.contains('lib-button-destructive')).toBe(true);
+
+      // The open dialog's initial focus lands on the Cancel control the
+      // consumer named — the lookup follows the label, not a name baked
+      // into the component.
+      expect(document.activeElement).toBe(cancel);
+
+      configuredRoot.remove();
     });
   });
 
   describe('dialog semantics', () => {
     it('is an alertdialog labelled by its heading and described by its message', () => {
-      const dialogElement = dialog();
+      const dialogElement = dialogOf(root);
       expect(dialogElement.getAttribute('role')).toBe('alertdialog');
       const labelledBy = dialogElement.getAttribute('aria-labelledby');
       const describedBy = dialogElement.getAttribute('aria-describedby');
@@ -740,7 +763,7 @@ describe('Confirm dialog molecule', () => {
     // The two outcome controls are the dialog's whole control surface:
     // there is no close (×) affordance to mis-press instead of confirming.
     it('offers exactly the two outcome controls and no close control', () => {
-      expect(dialog().querySelectorAll('button')).toHaveLength(2);
+      expect(dialogOf(root).querySelectorAll('button')).toHaveLength(2);
     });
   });
 
@@ -761,7 +784,11 @@ describe('Confirm dialog molecule', () => {
     // busy Confirm button and a role="alert" error region — and must
     // stay clean on their own, not only in the default rendering.
     it('has no axe violations while pending with an error', async () => {
-      const { fixture: busy, host: busyHost, root: busyRoot } = await createBusyHost();
+      const {
+        fixture: busy,
+        host: busyHost,
+        root: busyRoot,
+      } = await createHost(BusyAndErrorConfirmDialogHost);
 
       busyHost.open.set(true);
       busyHost.pending.set(true);

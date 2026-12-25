@@ -157,9 +157,26 @@ export class ConfirmDialog {
         // Initial focus always lands on Cancel: the safe way out is the
         // one that takes the most deliberate action (WAI-ARIA APG). The
         // platform's own open-focus behaviour cannot be relied on to pick
-        // it, so the component claims focus explicitly.
-        const cancel = dialog.querySelector<HTMLButtonElement>('.lib-confirm-dialog-cancel button');
-        cancel?.focus();
+        // it, so the component claims focus explicitly. The Cancel
+        // control is found by its accessible name — the label it
+        // renders — not by the Button's classes or inner markup, so the
+        // molecule keeps no coupling to how the Atom renders. Equal
+        // labels resolve to the Cancel button: it comes first in the
+        // dialog's own template.
+        //
+        // The claim waits for this tick's render: effects run before the
+        // views refresh, so a label the consumer changed in the same
+        // tick as `open` is not in the DOM yet — the microtask runs once
+        // the tick's flush, effects and views alike, has landed. The
+        // dialog cannot close in between: a close is either a later
+        // tick, or this very write collapsing open back to false — which
+        // never reached showModal() at all.
+        queueMicrotask(() => {
+          const cancel = Array.from(dialog.querySelectorAll('button')).find(
+            (button) => button.textContent.trim() === this.cancelLabel().trim(),
+          );
+          cancel?.focus();
+        });
       } else if (!this.open() && dialog.open) {
         dialog.close();
       }
