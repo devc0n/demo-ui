@@ -11,7 +11,7 @@ In the RealWorld demo application, pressing Delete on a Comment or an Article re
 
 ## Solution
 
-Add a **Confirm dialog** **Molecule** to the library: a modal that asks whether an action should go ahead and resolves as either a confirmation or a cancellation. It is configurable from the consuming app with sensible defaults — labels, the confirm surface **Variant**, whether a backdrop click cancels — and it carries the busy and failure states of an action that takes time. The app's Comment delete and Article delete both open a Confirm dialog before anything is retracted.
+Add a **Confirm dialog** **Molecule** to the library: a dialog that asks whether an action should go ahead and resolves as either a confirmation or a cancellation. It is configurable from the consuming app with sensible defaults — labels, the confirm surface **Variant**, whether a backdrop click cancels — and it carries the busy and failure states of an action that takes time. The app's Comment delete and Article delete both open a Confirm dialog before anything is retracted.
 
 ## User Stories
 
@@ -46,8 +46,8 @@ Add a **Confirm dialog** **Molecule** to the library: a modal that asks whether 
 
 ## Implementation Decisions
 
-- **Confirm dialog** is a purpose-built **Molecule** composing **Button** **Atoms**, not a general-purpose modal shell. A generic Dialog is out of scope until a second use demands it.
-- It is built on the native `<dialog>` element opened modally. Inertness of the page behind it, focus containment, Escape handling, the backdrop and focus return on close all come from the platform.
+- **Confirm dialog** is a purpose-built **Molecule** composing **Button** **Atoms**, not a general-purpose dialog shell. A generic Dialog is out of scope until a second use demands it.
+- It is built on the native `<dialog>` element opened with `showModal()`. Inertness of the page behind it, focus containment, Escape handling, the backdrop and focus return on close all come from the platform.
 - The role is always `alertdialog`, labelled by the heading and described by the projected message. Initial focus always goes to Cancel. Neither is configurable.
 - Public interface:
   - `open`: two-way `model()` boolean, default closed.
@@ -95,7 +95,7 @@ Add a **Confirm dialog** **Molecule** to the library: a modal that asks whether 
 
 ## Out of Scope
 
-- A general-purpose Dialog shell or other modal kinds.
+- A general-purpose Dialog shell or other dialog kinds.
 - An imperative/service API for opening dialogs.
 - Configurable initial focus or role.
 - Disabling Escape.

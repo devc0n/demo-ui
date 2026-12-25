@@ -20,7 +20,7 @@ const meta: Meta<ConfirmDialog> = {
           "shows `pendingLabel` in the Button's busy state; a set `error` renders inside the " +
           'dialog in a `role="alert"` region and Confirm accepts a retry — the consumer clears ' +
           'the error when it reopens the dialog or retries. The dialog is a native `<dialog>` ' +
-          'opened modally, so page inertness, focus containment and focus return come from ' +
+          'opened with `showModal()`, so page inertness, focus containment and focus return come from ' +
           'the platform, and initial focus always lands on Cancel. ' +
           'Styling resolves through tokens alone (ADR 0001): ' +
           'use the themes switcher or the Themes story to see both Themes (light is the ' +
@@ -34,7 +34,7 @@ export default meta;
 type Story = StoryObj<ConfirmDialog>;
 
 /**
- * The default surface. The dialog opens modally over a dimmed backdrop;
+ * The default surface. The dialog opens over a dimmed backdrop;
  * Cancel, Escape and a backdrop click all cancel. Confirming only emits —
  * the stories here are static, so re-render the story to try a path again.
  */
@@ -141,7 +141,7 @@ export const Errored: Story = {
 };
 
 /**
- * The molecule in both Themes at once. Both dialogs open modally and the
+ * The molecule in both Themes at once. Both dialogs are open and the
  * dark-theme dialog stacks above the light one; dismissing the top one
  * (Cancel or Escape) reveals the light-theme dialog underneath, so a single
  * visit verifies both surfaces — and their contrast — by hand.

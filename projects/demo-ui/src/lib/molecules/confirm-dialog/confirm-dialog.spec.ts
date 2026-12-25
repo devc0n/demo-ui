@@ -243,7 +243,7 @@ describe('Confirm dialog molecule', () => {
       expect(dialog().hasAttribute('open')).toBe(false);
     });
 
-    it('shows the dialog modally when open becomes true', async () => {
+    it('shows the dialog when open becomes true', async () => {
       host.open.set(true);
       await fixture.whenStable();
       expect(dialog().open).toBe(true);
@@ -272,9 +272,9 @@ describe('Confirm dialog molecule', () => {
     });
 
     // The model is the source of truth from the first frame: a dialog the
-    // consumer creates already open must open modally during the very
+    // consumer creates already open must open during the very
     // first render, not wait for a later write to `open`.
-    it('opens modally when the consumer creates it already open', async () => {
+    it('opens when the consumer creates it already open', async () => {
       const preOpenedFixture = TestBed.createComponent(PreOpenedConfirmDialogHost);
       await preOpenedFixture.whenStable();
       const preOpenedDialog = requireElement(

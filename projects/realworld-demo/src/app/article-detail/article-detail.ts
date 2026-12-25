@@ -200,7 +200,7 @@ export class ArticleDetail {
    * names it, and the after-render effect below spends it. After-render
    * hooks run after the dialog has actually closed (change detection runs
    * first in the tick), so the landing target is never inert behind the
-   * modal.
+   * open dialog.
    */
   private readonly focusOwed = signal(false);
 
@@ -214,7 +214,7 @@ export class ArticleDetail {
     }
     this.slug = param;
     // The focus landing, spent once: the dialog is gone by the time this
-    // runs, so the landing target is never inert behind the modal.
+    // runs, so the landing target is never inert behind the open dialog.
     afterRenderEffect(() => {
       if (!this.focusOwed()) {
         return;

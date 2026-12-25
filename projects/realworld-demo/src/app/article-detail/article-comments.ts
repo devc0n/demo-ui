@@ -166,7 +166,8 @@ export class ArticleComments implements OnInit {
    * Delete control on a cancellation, the Comments heading on a success.
    * The after-render effect below spends it — after-render hooks run
    * after the dialog has actually closed (change detection runs first in
-   * the tick), so the landing target is never inert behind the modal.
+   * the tick), so the landing target is never inert behind the open
+   * dialog.
    */
   private readonly focusOwed = signal<'cancel' | 'success' | null>(null);
 

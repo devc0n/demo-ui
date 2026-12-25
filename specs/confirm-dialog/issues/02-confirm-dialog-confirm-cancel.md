@@ -9,7 +9,7 @@ Part of the [Confirm dialog](../../confirm-dialog.md) spec.
 
 ## What to build
 
-The Confirm dialog Molecule, built on the native `<dialog>` opened modally.
+The Confirm dialog Molecule, built on the native `<dialog>` opened with `showModal()`.
 
 - **Binding:** a consumer binds `[(open)]`, sets `heading`, projects a message, and listens to `(confirmed)` and `(cancelled)`.
 - **Optional inputs:** `confirmLabel` (default "Confirm"), `cancelLabel` (default "Cancel"), `confirmVariant` (default `default`) and `closeOnBackdrop` (default `true`).
@@ -20,7 +20,7 @@ The Confirm dialog Molecule, built on the native `<dialog>` opened modally.
 
 ## Acceptance criteria
 
-- [ ] Setting `open` to true shows the dialog modally; setting it to false closes it
+- [ ] Setting `open` to true opens the dialog; setting it to false closes it
 - [ ] Cancel, Escape and a backdrop click each close the dialog, set `open` to false and emit `cancelled`
 - [ ] With `closeOnBackdrop` false, a backdrop click does nothing
 - [ ] Confirm emits `confirmed` and leaves the dialog open

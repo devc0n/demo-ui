@@ -17,7 +17,7 @@ import { Button } from '../../atoms/button/button';
  * Confirm dialog Molecule (glossary: Confirm dialog): interrupts the page
  * to ask whether an action should go ahead, and resolves as either a
  * confirmation or a cancellation. Purpose-built on the native `<dialog>`
- * element opened modally — inertness of the page behind it, focus
+ * element opened with `showModal()` — inertness of the page behind it, focus
  * containment, Escape handling, the backdrop and focus return on close
  * all come from the platform.
  *
