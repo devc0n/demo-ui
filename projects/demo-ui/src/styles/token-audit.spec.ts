@@ -39,38 +39,18 @@ describe('Design token system (current Brand)', () => {
           resolveToken(tokens, `--lib-${c}-radius`),
         ]),
       );
-    const before = {
-      button: '0.5rem',
-      link: '0.5rem',
-      input: '0.5rem',
-      textarea: '0.5rem',
-      'confirm-dialog': '0.875rem',
-    };
-
-    it('keep the shapes the components had before the split', () => {
-      expect(radii(theme())).toEqual(before);
-    });
-
-    it('reshape only actions when --radius-action changes', () => {
-      expect(radii(theme().set('--radius-action', '9999px'))).toEqual({
-        ...before,
-        button: '9999px',
-        link: '9999px',
-      });
-    });
-
-    it('reshape only fields when --radius-field changes', () => {
-      expect(radii(theme().set('--radius-field', '0'))).toEqual({
-        ...before,
-        input: '0',
-        textarea: '0',
-      });
-    });
-
-    it('reshape only surfaces when --radius-surface changes', () => {
-      expect(radii(theme().set('--radius-surface', '0'))).toEqual({
-        ...before,
-        'confirm-dialog': '0',
+    // Distinct values per role, so the test holds whatever shapes the current Brand picks.
+    it('shape actions, fields and surfaces each from their own role', () => {
+      const tokens = theme()
+        .set('--radius-action', 'action')
+        .set('--radius-field', 'field')
+        .set('--radius-surface', 'surface');
+      expect(radii(tokens)).toEqual({
+        button: 'action',
+        link: 'action',
+        input: 'field',
+        textarea: 'field',
+        'confirm-dialog': 'surface',
       });
     });
   });
@@ -169,6 +149,12 @@ describe('auditTokenSystem', () => {
       'literal font: bold 1rem Arial (use --font-family-sans and a --font-weight-* role)',
       'literal FONT-WEIGHT: 600 (use a --font-weight-* role)',
     ]);
+  });
+
+  it('accepts literal descriptors inside @font-face, where var() cannot reach', () => {
+    const component = `@font-face { font-family: 'Noto Sans'; font-weight: 700; src: url(./a.woff2) format('woff2'); }
+      .x { font-weight: 600; }`;
+    expect(audit({ component })).toEqual(['literal font-weight: 600 (use a --font-weight-* role)']);
   });
 
   it('fails on a raw font weight in a Component tier or local token', () => {

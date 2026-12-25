@@ -147,8 +147,10 @@ export function auditTokenSystem({ tokens, semantic, stylesheets }: TokenSources
   }
 
   // 2. Typography stays token-driven: font family and weight come from Semantic roles (or are inherited).
+  // @font-face descriptors can't take var(), so the Reference tier declares the Brand's font there with literals.
   for (const css of [...tokens, ...stylesheets]) {
-    for (const [, prop = '', value = ''] of stripComments(css).matchAll(FONT_DECLARATION)) {
+    const rules = stripComments(css).replace(/@font-face\s*\{[^}]*\}/gi, '');
+    for (const [, prop = '', value = ''] of rules.matchAll(FONT_DECLARATION)) {
       const literal = value.trim();
       const kind = /family$/i.test(prop) ? 'family' : /weight$/i.test(prop) ? 'weight' : 'font';
       if (/^inherit(\s*!important)?$/i.test(literal) || FONT_TOKEN[kind]?.test(literal)) continue;

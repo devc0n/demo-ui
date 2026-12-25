@@ -18,7 +18,7 @@
             "tsConfig": "projects/demo-ui/tsconfig.lib.json",
             "assets": [
               {
-                "glob": "**/*.css",
+                "glob": "**/*.{css,woff2,txt}",
                 "input": "projects/demo-ui/src/styles",
                 "output": "/src/styles"
               }
