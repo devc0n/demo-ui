@@ -30,55 +30,46 @@ describe('Design token system (current Brand)', () => {
   });
 
   describe('purpose-named radius roles', () => {
-    const tokens = () =>
-      new Map(
-        [reference, semantic, component].flatMap((css) => [...customProperties(css, ':root')]),
-      );
-    const radii = (theme: Map<string, string>) =>
+    const theme = () =>
+      new Map(sources.tokens.flatMap((css) => [...customProperties(css, ':root')]));
+    const radii = (tokens: Map<string, string>) =>
       Object.fromEntries(
         ['button', 'link', 'input', 'textarea', 'confirm-dialog'].map((c) => [
           c,
-          resolveToken(theme, `--lib-${c}-radius`),
+          resolveToken(tokens, `--lib-${c}-radius`),
         ]),
       );
+    const before = {
+      button: '0.5rem',
+      link: '0.5rem',
+      input: '0.5rem',
+      textarea: '0.5rem',
+      'confirm-dialog': '0.875rem',
+    };
 
     it('keep the shapes the components had before the split', () => {
-      expect(radii(tokens())).toEqual({
-        button: '0.5rem',
-        link: '0.5rem',
-        input: '0.5rem',
-        textarea: '0.5rem',
-        'confirm-dialog': '0.875rem',
-      });
+      expect(radii(theme())).toEqual(before);
     });
 
     it('reshape only actions when --radius-action changes', () => {
-      const theme = tokens().set('--radius-action', '9999px');
-      expect(radii(theme)).toMatchObject({
+      expect(radii(theme().set('--radius-action', '9999px'))).toEqual({
+        ...before,
         button: '9999px',
         link: '9999px',
-        input: '0.5rem',
-        textarea: '0.5rem',
       });
     });
 
     it('reshape only fields when --radius-field changes', () => {
-      const theme = tokens().set('--radius-field', '0');
-      expect(radii(theme)).toMatchObject({
-        button: '0.5rem',
-        link: '0.5rem',
+      expect(radii(theme().set('--radius-field', '0'))).toEqual({
+        ...before,
         input: '0',
         textarea: '0',
       });
     });
 
     it('reshape only surfaces when --radius-surface changes', () => {
-      const theme = tokens().set('--radius-surface', '0');
-      expect(radii(theme)).toEqual({
-        button: '0.5rem',
-        link: '0.5rem',
-        input: '0.5rem',
-        textarea: '0.5rem',
+      expect(radii(theme().set('--radius-surface', '0'))).toEqual({
+        ...before,
         'confirm-dialog': '0',
       });
     });

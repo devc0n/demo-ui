@@ -42,9 +42,10 @@
   --lib-link-padding-inline: var(--space-4);
   --lib-link-font-size: var(--font-size-sm);
 
-  /* Input Atom (ticket 04): Button's medium geometry on a text field, with
-   * the field radius role so a Brand can shape fields apart from actions — Link has no sizes either, so these tokens are Input's single
-   * knob, defaulting to the same Semantic values Button's md size uses.
+  /* Input Atom (ticket 04): Button's medium geometry on a text field — Link
+   * has no sizes either, so these tokens are Input's single knob, defaulting
+   * to the same Semantic values Button's md size uses, except the radius:
+   * the field role, so a Brand can shape fields apart from actions.
    * --lib-input-width is the field filling its container (shadcn's w-full):
    * like the brightness factors below, no Semantic tier role maps to width,
    * so the raw value lives here as the Component tier's per-component knob. */

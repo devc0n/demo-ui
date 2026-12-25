@@ -15,9 +15,9 @@
   --radius-xl: var(--ref-radius-xl);
   /* Purpose-named radii (ADR 0003): a Brand reshapes actions, fields and
    * surfaces independently without touching the Component tier. */
-  --radius-action: var(--radius-md);
-  --radius-field: var(--radius-md);
-  --radius-surface: var(--radius-xl);
+  --radius-action: var(--ref-radius-md);
+  --radius-field: var(--ref-radius-md);
+  --radius-surface: var(--ref-radius-xl);
 
   --space-1: var(--ref-space-1);
   --space-2: var(--ref-space-2);
