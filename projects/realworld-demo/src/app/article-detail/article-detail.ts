@@ -266,27 +266,21 @@ export class ArticleDetail {
 
   /**
    * The confirmed choice (ticket 05): the DELETE travels now — the route's
-   * slug, nothing invented. The flow's gate refuses a press while one
-   * travels, so the retraction travels once; the dialog's pending state
-   * mirrors the request while it does. On the API's acceptance the dialog
-   * closes and the author lands home. A refusal speaks inside the dialog —
-   * the API's own words when it gave them, one honest voice when it did
-   * not — and the dialog stays the author's door: Confirm accepts the
-   * retry.
+   * slug, nothing invented — and the travel itself is the flow's: its
+   * gate refuses a press while one travels, a refusal speaks inside the
+   * dialog (the API's own words when it gave them, one honest voice
+   * when it did not), and the dialog stays the author's door: Confirm
+   * accepts the retry. On the API's acceptance the story below rides:
+   * the dialog closes and the author lands home.
    */
   protected async onDeleteConfirmed(): Promise<void> {
-    if (!this.flow.begin()) {
-      return;
-    }
-    try {
-      await this.transport.deleteArticle(this.slug);
-      this.deleteDialogOpen.set(false);
-      await this.router.navigate(['/']);
-    } catch (error) {
-      this.flow.speakRefusal(error);
-    } finally {
-      this.flow.end();
-    }
+    await this.flow.travel(
+      () => this.transport.deleteArticle(this.slug),
+      async () => {
+        this.deleteDialogOpen.set(false);
+        await this.router.navigate(['/']);
+      },
+    );
   }
 
   /** Open the author Profile at their profile route — a Profile, never a
