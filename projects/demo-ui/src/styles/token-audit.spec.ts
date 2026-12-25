@@ -157,6 +157,13 @@ describe('auditTokenSystem', () => {
     expect(audit({ component })).toEqual(['literal font-weight: 600 (use a --font-weight-* role)']);
   });
 
+  it('still fails on @font-face in a component stylesheet: fonts belong to the token tiers', () => {
+    const stylesheet = `@font-face { font-weight: 700; src: url(./a.woff2) format('woff2'); }`;
+    expect(audit({ stylesheet })).toEqual([
+      'literal font-weight: 700 (use a --font-weight-* role)',
+    ]);
+  });
+
   it('fails on a raw font weight in a Component tier or local token', () => {
     expect(audit({ component: ':root { --lib-label-font-weight: 500; }' })).toEqual([
       'literal --lib-label-font-weight: 500 (use a --font-weight-* role)',
