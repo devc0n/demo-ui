@@ -8,6 +8,8 @@
  */
 
 :root {
+  color-scheme: light;
+
   /* Theme-independent roles. */
   --radius-sm: var(--ref-radius-sm);
   --radius-md: var(--ref-radius-md);
@@ -78,6 +80,9 @@
  * --destructive is also failure text on the background (RealWorld app), so
  * dark lightens it to clear 4.5:1 there and carries dark text on it. */
 [data-theme='dark'] {
+  /* Native UI (scrollbars, form-control internals) follows the Theme too. */
+  color-scheme: dark;
+
   --background: var(--ref-warm-111111);
   --foreground: var(--ref-warm-f5f3ef);
   --card: var(--ref-warm-1e1d1b);
@@ -95,7 +100,10 @@
   --destructive: var(--ref-red-ff6b6b);
   --destructive-foreground: var(--ref-warm-111111);
   --border: var(--ref-warm-3a3835);
-  --input: var(--ref-warm-3a3835);
+  /* Field and outline borders are the control's only visible boundary, so
+   * WCAG 1.4.11 needs 3:1: warm-3a3835 reached just 1.6:1; warm-77736c clears
+   * every resting dark surface (4.0:1 background, 3.6:1 card, 3.1:1 muted). */
+  --input: var(--ref-warm-77736c);
   /* 3:1 on near-black AND on the yellow accent bounds the ring's luminance
    * to a narrow band; this mid blue is in it (≥ 3.17:1 on every dark surface). */
   --ring: var(--ref-blue-2f7cc9);
