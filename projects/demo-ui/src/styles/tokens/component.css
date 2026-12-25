@@ -6,7 +6,7 @@
  * a single component can be retuned without affecting the rest of the
  * library, e.g.:
  *
- *   --lib-button-radius: var(--radius-md);
+ *   --lib-button-radius: var(--radius-action);
  *   --lib-button-height: var(--space-8);
  *   --lib-icon-size: var(--font-size-base);
  */
@@ -15,7 +15,7 @@
   /* Button Atom — shadcn-inspired geometry, defaulting to Semantic values.
    * Heights keep the shadcn rhythm (2rem / 2.25rem / 2.5rem) as arithmetic
    * on the spacing scale, so no raw values enter this tier. */
-  --lib-button-radius: var(--radius-md);
+  --lib-button-radius: var(--radius-action);
 
   --lib-button-height-sm: var(--space-8);
   --lib-button-height-md: calc(var(--space-8) + var(--space-1));
@@ -37,18 +37,18 @@
    * same Semantic values Button's md size uses. The external-link icon's
    * size is overridden on the anchor itself (link.css), following the Icon
    * Atom's ancestor-override pattern. */
-  --lib-link-radius: var(--radius-md);
+  --lib-link-radius: var(--radius-action);
   --lib-link-height: calc(var(--space-8) + var(--space-1));
   --lib-link-padding-inline: var(--space-4);
   --lib-link-font-size: var(--font-size-sm);
 
-  /* Input Atom (ticket 04): Button's medium geometry and radius on a text
-   * field — Link has no sizes either, so these tokens are Input's single
+  /* Input Atom (ticket 04): Button's medium geometry on a text field, with
+   * the field radius role so a Brand can shape fields apart from actions — Link has no sizes either, so these tokens are Input's single
    * knob, defaulting to the same Semantic values Button's md size uses.
    * --lib-input-width is the field filling its container (shadcn's w-full):
    * like the brightness factors below, no Semantic tier role maps to width,
    * so the raw value lives here as the Component tier's per-component knob. */
-  --lib-input-radius: var(--radius-md);
+  --lib-input-radius: var(--radius-field);
   --lib-input-height: calc(var(--space-8) + var(--space-1));
   --lib-input-padding-inline: var(--space-4);
   --lib-input-font-size: var(--font-size-sm);
@@ -73,7 +73,7 @@
    * Geometry mirrors the Button/Link convention — radius, padding and font
    * size default to Semantic values, and the minimum height is arithmetic
    * on the spacing scale, so no raw values enter this tier. */
-  --lib-textarea-radius: var(--radius-md);
+  --lib-textarea-radius: var(--radius-field);
 
   --lib-textarea-min-height: calc(var(--space-8) * 4);
 
@@ -90,7 +90,7 @@
     backdrop is a dimming scrim and no Semantic tier role maps to one, so
     its raw value lives here — the same precedent as the brightness factors
     above. */
-  --lib-confirm-dialog-radius: var(--radius-xl);
+  --lib-confirm-dialog-radius: var(--radius-surface);
   --lib-confirm-dialog-width: var(--width-sm);
   --lib-confirm-dialog-padding: var(--space-5);
   --lib-confirm-dialog-section-gap: var(--space-4);
