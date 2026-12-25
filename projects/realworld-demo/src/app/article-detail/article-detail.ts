@@ -1,9 +1,10 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, model, signal } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Button, Link } from 'demo-ui';
+import { Button, ConfirmDialog, Link } from 'demo-ui';
 import type { components } from '../../../../../contracts/api';
-import { ApiTransport, ApiTransportError } from '../session/api-transport';
+import { createDeleteFlow } from '../confirm-delete-flow';
+import { ApiTransport } from '../session/api-transport';
 import { SessionService } from '../session/session';
 import { ArticleComments } from './article-comments';
 import { renderArticleBody } from './article-body';
@@ -33,10 +34,12 @@ import { renderArticleBody } from './article-body';
  *
  * The author's retraction (ticket 11) belongs to the same page: the delete
  * control renders only over the author's own Article — the session's reader
- * must be the Article's author Profile — and pressing it removes the
- * Article and lands the author home. A reader who is not the author sees
- * no control at all: the capability is absent at the DOM level, tampering
- * impossible, not merely denied.
+ * must be the Article's author Profile. Pressing it asks first (ticket 05):
+ * the page's own Confirm dialog instance interrupts, and only a
+ * confirmation sends the DELETE that removes the Article and lands the
+ * author home. A reader who is not the author sees no control at all: the
+ * capability is absent at the DOM level, tampering impossible, not merely
+ * denied.
  *
  * Copy speaks the publishing domain with GLOSSARY.md vocabulary: an Article
  * names its author as a Profile (never a User), and the community's
@@ -44,7 +47,7 @@ import { renderArticleBody } from './article-body';
  */
 @Component({
   selector: 'rw-article-detail',
-  imports: [NgOptimizedImage, Button, Link, ArticleComments],
+  imports: [NgOptimizedImage, Button, ConfirmDialog, Link, ArticleComments],
   styleUrl: './article-detail.css',
   template: `
     @if (loadFailed()) {
@@ -111,8 +114,10 @@ import { renderArticleBody } from './article-body';
           >
           <!-- The author's retraction of their own work wears the
                destructive role (ticket 11): the same pairing the sign-in
-               screen's failure text audits, per its contrast precedent. -->
-          <lib-button class="article-delete" variant="destructive" (click)="deleteArticle()">
+               screen's failure text audits, per its contrast precedent.
+               Pressing it asks (ticket 05) — the Confirm dialog below is
+               the only door to the DELETE. -->
+          <lib-button class="article-delete" variant="destructive" (click)="askToDelete($event)">
             Delete
           </lib-button>
         }
@@ -120,10 +125,24 @@ import { renderArticleBody } from './article-body';
       @if (toggleFailed()) {
         <p class="load-failed">The Favorite change was not saved.</p>
       }
-      @if (deleteFailure(); as message) {
-        <p class="delete-failed">{{ message }}</p>
-      }
       <rw-article-comments [slug]="slug" />
+      <!-- The retraction asks before it destroys: this page holds its own
+           Confirm dialog instance (the Molecule the app composes). The
+           press opens it; nothing travels until the choice is made — and
+           a refusal speaks inside the dialog, not out here on the page. -->
+      <lib-confirm-dialog
+        heading="Delete article?"
+        [(open)]="deleteDialogOpen"
+        confirmLabel="Delete"
+        confirmVariant="destructive"
+        pendingLabel="Deleting…"
+        [pending]="flow.inFlight()"
+        [error]="flow.failure()"
+        (confirmed)="onDeleteConfirmed()"
+        (cancelled)="onDeleteCancelled()"
+      >
+        This can't be undone.
+      </lib-confirm-dialog>
     } @else {
       <p class="loading">Loading the Article…</p>
     }
@@ -162,8 +181,17 @@ export class ArticleDetail {
   private readonly toggleInFlight = signal(false);
   /** A Favorite toggle the API refused: the screen says so, honestly. */
   private readonly toggleFailed = signal(false);
-  /** The words of a refused deletion, or null while none is owed. */
-  private readonly deleteFailure = signal<string | null>(null);
+  /** The page's own Confirm dialog state: the author's retraction asks
+   * here before anything travels (ticket 05). */
+  protected readonly deleteDialogOpen = model(false);
+
+  /** The retraction's scaffolding (ticket 05): the in-flight and failure
+   * states the dialog's pending and error mirror, the pressed control
+   * remembered for the focus return, and the refusal's one voice — the
+   * same scaffolding the conversation's retraction rides. The success
+   * path stays this screen's own: the dialog closes, the author lands
+   * home. */
+  private readonly flow = createDeleteFlow({ subject: 'Article' });
 
   /** The body rendered through the sanitized markdown pipeline. */
   protected readonly bodyHtml = computed(() => renderArticleBody(this.article()?.body ?? ''));
@@ -213,29 +241,46 @@ export class ArticleDetail {
   }
 
   /**
-   * The author's retraction of their own Article (ticket 11): the DELETE
-   * on the Article's endpoint, the route's slug naming it on the wire. The
-   * removed Article leaves the page — the author lands home, the way a
-   * saved draft does; a refused retraction leaves the Article untouched,
-   * and the API's own words speak.
+   * The author's ask (ticket 05): pressing Delete interrupts the page with
+   * the Confirm dialog instead of retracting at once — a misclick costs a
+   * dialog, not the work. The flow's opening move remembers the pressed
+   * control — a cancellation returns focus to it — and clears any refusal
+   * the last attempt spoke. Nothing travels here: the DELETE leaves only
+   * after the dialog is confirmed.
    */
-  protected async deleteArticle(): Promise<void> {
-    this.deleteFailure.set(null);
-    try {
-      await this.transport.deleteArticle(this.slug);
-      await this.router.navigate(['/']);
-    } catch (error) {
-      this.deleteFailure.set(this.messageFrom(error));
-    }
+  protected askToDelete(event: Event): void {
+    this.flow.ask(event);
+    this.deleteDialogOpen.set(true);
   }
 
-  /** The sentence a refused deletion speaks: the API's own when it gave
-   * one, an honest fallback when it did not. */
-  private messageFrom(error: unknown): string {
-    if (error instanceof ApiTransportError && error.failures.length > 0) {
-      return error.failures[0]?.message ?? 'The Article could not be deleted.';
-    }
-    return 'The Article could not be deleted. Try again.';
+  /**
+   * The cancelled choice: the Article is untouched — no DELETE traveled —
+   * and the author keeps their place on the page. The dialog's own
+   * dismissal closed it, and the owed landing spends the after-render
+   * effect: focus returns to the Delete control they pressed, so the
+   * keyboard user is never dropped.
+   */
+  protected onDeleteCancelled(): void {
+    this.flow.cancel();
+  }
+
+  /**
+   * The confirmed choice (ticket 05): the DELETE travels now — the route's
+   * slug, nothing invented — and the travel itself is the flow's: its
+   * gate refuses a press while one travels, a refusal speaks inside the
+   * dialog (the API's own words when it gave them, one honest voice
+   * when it did not), and the dialog stays the author's door: Confirm
+   * accepts the retry. On the API's acceptance the story below rides:
+   * the dialog closes and the author lands home.
+   */
+  protected async onDeleteConfirmed(): Promise<void> {
+    await this.flow.travel(
+      () => this.transport.deleteArticle(this.slug),
+      async () => {
+        this.deleteDialogOpen.set(false);
+        await this.router.navigate(['/']);
+      },
+    );
   }
 
   /** Open the author Profile at their profile route — a Profile, never a

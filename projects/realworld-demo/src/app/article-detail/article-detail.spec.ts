@@ -481,11 +481,66 @@ describe('ArticleDetail', () => {
       return control;
     }
 
-    /** Press the control the way an author does, and let it settle. */
+    /** The delete control's native button — what a real press lands on
+     * and what a cancellation returns focus to. */
+    function deleteButton(): HTMLButtonElement {
+      const button = deleteControl().querySelector('button');
+      if (button === null) {
+        throw new Error('The delete control renders no button');
+      }
+      return button;
+    }
+
+    /** Press the control the way an author does: the click lands on the
+     * control's native button and bubbles up through its host — the path
+     * a real browser delivers — and let it settle. */
     async function pressDelete(): Promise<void> {
-      deleteControl().click();
+      deleteButton().click();
       await fixture.whenStable();
       fixture.detectChanges();
+    }
+
+    /** The screen's own Confirm dialog — the retraction's — or a loud
+     * failure. The page carries a second dialog now: the conversation's
+     * retraction (ticket 04) lives nested inside the Comments section.
+     * The Article's is the screen's own instance — a direct child of the
+     * screen, not one nested under the conversation — so the selector
+     * names that shape and reads the retraction's dialog, whichever
+     * dialog renders first in the DOM. */
+    function deleteDialog(): HTMLDialogElement {
+      const dialog = host().querySelector<HTMLDialogElement>(
+        'rw-article-detail > lib-confirm-dialog dialog',
+      );
+      if (dialog === null) {
+        throw new Error('The screen renders no Confirm dialog');
+      }
+      return dialog;
+    }
+
+    /** The dialog's Cancel control, or a loud failure — a dialog with no
+     * way out is a broken dialog. Read from the retraction's own dialog,
+     * never the page's other dialogs. */
+    function dialogCancel(): HTMLButtonElement {
+      const control = deleteDialog().querySelector<HTMLButtonElement>(
+        '.lib-confirm-dialog-cancel button',
+      );
+      if (control === null) {
+        throw new Error('The Confirm dialog renders no Cancel control');
+      }
+      return control;
+    }
+
+    /** The dialog's Confirm control, or a loud failure — the retraction's
+     * only door to the DELETE. Read from the retraction's own dialog,
+     * never the page's other dialogs. */
+    function dialogConfirm(): HTMLButtonElement {
+      const control = deleteDialog().querySelector<HTMLButtonElement>(
+        '.lib-confirm-dialog-confirm button',
+      );
+      if (control === null) {
+        throw new Error('The Confirm dialog renders no Confirm control');
+      }
+      return control;
     }
 
     it('offers the control to no signed-out reader', async () => {
@@ -504,37 +559,222 @@ describe('ArticleDetail', () => {
         await openArticle();
       });
 
-      it('retracts the Article: the DELETE names it by the route slug, and the author lands home', async () => {
-        expect(deleteControl().textContent).toContain('Delete');
+      it('asks before retracting: Delete opens the Confirm dialog with the copy, and sends nothing', async () => {
         await pressDelete();
 
-        // The retraction travels the Article's own endpoint, the route's
-        // slug — not an invented one.
-        expect(fake.deletedArticles).toEqual(['how-to-npm']);
-        // The removed Article leaves the page: the author lands home, the
-        // way a saved draft does — no stale page outlives the deletion.
-        expect(TestBed.inject(Router).url).toBe('/');
-      });
+        // The press asks; it does not retract.
+        expect(deleteDialog().open).toBe(true);
 
-      it('keeps the Article when the retraction is rejected, and the API speaks', async () => {
-        // A refused deletion: the API's own words arrive through the
-        // transport's error door, mapped without a form field.
-        fake.deleteArticleOutcome = Promise.reject(
-          new ApiTransportError([{ field: null, message: 'The Article is forbidden.' }]),
-        );
+        // The dialog states the question and the consequence — the app's
+        // copy for an Article retraction.
+        expect(
+          deleteDialog().querySelector('.lib-confirm-dialog-heading')?.textContent.trim(),
+        ).toBe('Delete article?');
+        expect(
+          deleteDialog().querySelector('.lib-confirm-dialog-message')?.textContent.trim(),
+        ).toBe("This can't be undone.");
 
-        await pressDelete();
+        // The dangerous choice is unmistakable: a destructive "Delete"
+        // beside an explicit "Cancel".
+        const confirm = deleteDialog().querySelector('.lib-confirm-dialog-confirm button');
+        expect(confirm?.textContent.trim()).toBe('Delete');
+        expect(confirm?.classList.contains('lib-button-destructive')).toBe(true);
+        expect(
+          deleteDialog().querySelector('.lib-confirm-dialog-cancel button')?.textContent.trim(),
+        ).toBe('Cancel');
 
-        // The API's own words speak on the page, honestly...
-        expect(host().textContent).toContain('The Article is forbidden.');
-        // ...and the Article stays: the retraction failed, so nothing left.
+        // Nothing reached the transport, and the Article still stands:
+        // a misclick costs a dialog, not the work.
+        expect(fake.deletedArticles).toEqual([]);
         expect(host().querySelector('.body')).not.toBeNull();
         expect(TestBed.inject(Router).url).toBe('/articles/how-to-npm');
       });
 
+      it('cancelling leaves the Article in place, sends no DELETE, and returns focus to the Delete control', async () => {
+        // jsdom focuses only elements connected to a document, so the
+        // fixture must live in the document for the focus story to be
+        // observable.
+        document.body.appendChild(host());
+
+        // The author stands on the Delete control when the dialog opens.
+        const pressed = deleteButton();
+        pressed.focus();
+        expect(document.activeElement).toBe(pressed);
+
+        await pressDelete();
+
+        // The platform claims the dialog's initial focus — a real browser
+        // moves it to Cancel when showModal() opens the dialog; the jsdom
+        // stand-in does not, so the test moves it the way the platform
+        // would. The cancel focus return is only observable from here: if
+        // the press was not remembered, focus stays on the dialog's Cancel
+        // and never goes home.
+        dialogCancel().focus();
+        expect(document.activeElement).toBe(dialogCancel());
+
+        // The author backs out: the explicit way out is Cancel.
+        dialogCancel().click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        // The backing-out sent nothing...
+        expect(fake.deletedArticles).toEqual([]);
+        // ...left the Article in place...
+        expect(host().querySelector('.body')).not.toBeNull();
+        expect(TestBed.inject(Router).url).toBe('/articles/how-to-npm');
+        // ...and closed the dialog.
+        expect(deleteDialog().open).toBe(false);
+        // The author keeps their place on the page: focus returned to the
+        // Delete control they pressed.
+        expect(document.activeElement).toBe(pressed);
+
+        host().remove();
+      });
+
+      it('confirming retracts the Article: the DELETE travels, the dialog holds pending while it does, and the author lands home', async () => {
+        // Hold the answer open: the in-flight story is observable only while
+        // the API has not spoken, so the test holds the response itself.
+        let releaseDelete: () => void = () => {};
+        fake.deleteArticleOutcome = new Promise<void>((resolve) => {
+          releaseDelete = resolve;
+        });
+
+        await pressDelete();
+        dialogConfirm().click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        // The confirmation sent the DELETE — the route's slug, nothing
+        // invented.
+        expect(fake.deletedArticles).toEqual(['how-to-npm']);
+
+        // The dialog holds while the answer travels: Confirm speaks the
+        // pending copy in its busy state, and the dialog cannot go away
+        // mid-flight — the retraction is not done until the API says so.
+        const confirmButton = deleteDialog().querySelector('.lib-confirm-dialog-confirm button');
+        expect(confirmButton?.textContent.trim()).toBe('Deleting…');
+        expect(confirmButton?.getAttribute('aria-busy')).toBe('true');
+        expect(deleteDialog().open).toBe(true);
+
+        // A dismissal while pending is refused: even the explicit way out
+        // waits for the answer.
+        dialogCancel().click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        expect(deleteDialog().open).toBe(true);
+
+        // The API accepts: the author lands home — the retracted Article
+        // is gone from the page's world.
+        //
+        // The handler's writes land with the answer, after the press: the
+        // first settle cycle runs them, and the second waits out what they
+        // schedule — the page's change detection and the home navigation's
+        // own commits. (One cycle would read the URL before either lands.)
+        releaseDelete();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(TestBed.inject(Router).url).toBe('/');
+      });
+
+      it('a Confirm that lands while one already travels is refused, so the retraction travels once', async () => {
+        // Hold the answer open: the in-flight window is observable only
+        // while the API has not spoken.
+        let releaseDelete: () => void = () => {};
+        fake.deleteArticleOutcome = new Promise<void>((resolve) => {
+          releaseDelete = resolve;
+        });
+
+        await pressDelete();
+        dialogConfirm().click();
+
+        // The second press lands in the window before the page repaints
+        // Confirm's busy state — the Button's own busy refusal has not
+        // rendered yet — so the handler's in-flight guard is the only door
+        // left. No matter how many times the author asks while one travels,
+        // the retraction travels once.
+        dialogConfirm().click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(fake.deletedArticles).toEqual(['how-to-npm']);
+        // The refusal of the second press is invisible by design: the first
+        // one still holds the dialog's pending state.
+        expect(deleteDialog().open).toBe(true);
+
+        // The held answer lands: one DELETE, one landing home.
+        releaseDelete();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(TestBed.inject(Router).url).toBe('/');
+      });
+
+      it('the API refuses the retraction: its words speak inside the dialog, the Article stands, and a retry travels again', async () => {
+        await pressDelete();
+
+        // The API refuses the retraction in its own words: the refusal is
+        // armed as the answer Confirm receives, and travels nowhere but
+        // the handler already listening for it.
+        fake.deleteArticleOutcome = Promise.reject(
+          new ApiTransportError([{ field: null, message: 'The Article is forbidden.' }]),
+        );
+        dialogConfirm().click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        // The refusal speaks inside the dialog — the alert region, the
+        // API's own words. Not out on the page: the dialog is where the
+        // author acts, and the page carries no failure paragraph of its own.
+        expect(deleteDialog().querySelector('[role="alert"]')?.textContent).toContain(
+          'The Article is forbidden.',
+        );
+        // The dialog stays open: the author can retry or back out, and
+        // Confirm accepts the retry — the refusal is not a dead end.
+        expect(deleteDialog().open).toBe(true);
+        expect(host().querySelector('.delete-failed')).toBeNull();
+        // The Article stands: the refusal traveled nowhere but the dialog.
+        expect(TestBed.inject(Router).url).toBe('/articles/how-to-npm');
+
+        // A retry travels again: the re-armed answer is accepted, the
+        // second DELETE goes, and the author lands home.
+        fake.deleteArticleOutcome = Promise.resolve();
+        dialogConfirm().click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(fake.deletedArticles).toEqual(['how-to-npm', 'how-to-npm']);
+        expect(TestBed.inject(Router).url).toBe('/');
+      });
+
+      it('a failure that never reached the API gets one honest voice inside the dialog', async () => {
+        await pressDelete();
+
+        // The network itself failed: no API words exist to speak, so the
+        // dialog gives the honest fallback instead of silence.
+        fake.deleteArticleOutcome = Promise.reject(new Error('socket hang up'));
+        dialogConfirm().click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(deleteDialog().querySelector('[role="alert"]')?.textContent).toContain(
+          'The Article could not be deleted. Try again.',
+        );
+        // The Article stands and the dialog remains the author's door:
+        // the refusal is spoken where the retry lives.
+        expect(deleteDialog().open).toBe(true);
+        expect(TestBed.inject(Router).url).toBe('/articles/how-to-npm');
+      });
+
       it('has no axe violations', async () => {
-        // The author's DOM carries the destructive control: the same
-        // accessibility bar applies to it.
+        // The author's DOM carries the destructive control and the dialog
+        // it opens: the same accessibility bar applies to them.
         expect(await axe(host())).toHaveNoViolations();
       });
     });

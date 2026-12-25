@@ -1,8 +1,19 @@
-import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  model,
+  OnInit,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { Button, Textarea } from 'demo-ui';
+import { Button, ConfirmDialog, Textarea } from 'demo-ui';
 import { form, required, submit, type TreeValidationResult } from '@angular/forms/signals';
 import type { components } from '../../../../../contracts/api';
+import { createDeleteFlow } from '../confirm-delete-flow';
 import { SERVICE_UNREACHABLE_MESSAGE } from '../failure-copy';
 import { ApiTransport, ApiTransportError } from '../session/api-transport';
 import { SessionService } from '../session/session';
@@ -31,11 +42,14 @@ type ArticleComment = components['schemas']['Comment'];
  */
 @Component({
   selector: 'rw-article-comments',
-  imports: [DatePipe, Button, Textarea],
+  imports: [DatePipe, Button, Textarea, ConfirmDialog],
   styleUrl: './article-comments.css',
   template: `
     <section class="comments">
-      <h2 class="comments-heading">Comments</h2>
+      <!-- tabindex="-1": the heading is programmatically focusable — where
+           focus lands once a confirmed retraction has taken the pressed
+           control away with the Comment — without joining the tab order. -->
+      <h2 class="comments-heading" #commentsHeading tabindex="-1">Comments</h2>
       @if (loadFailed()) {
         <p class="load-failed">The conversation could not be loaded.</p>
       } @else {
@@ -55,7 +69,7 @@ type ArticleComment = components['schemas']['Comment'];
                   class="comment-delete"
                   variant="ghost"
                   size="sm"
-                  (click)="retract(comment)"
+                  (click)="askToDelete(comment, $event)"
                 >
                   Delete
                 </lib-button>
@@ -83,9 +97,23 @@ type ArticleComment = components['schemas']['Comment'];
           </form>
         }
       }
-      @if (retractFailure(); as message) {
-        <p class="form-error">{{ message }}</p>
-      }
+      <!-- The section's one Confirm dialog (ticket 04): a retraction asks
+           here before anything travels. The DELETE leaves only after
+           Confirm; a refusal speaks inside the dialog, and a cancel
+           returns focus to the control the writer pressed. -->
+      <lib-confirm-dialog
+        heading="Delete comment?"
+        [(open)]="deleteDialogOpen"
+        confirmLabel="Delete"
+        confirmVariant="destructive"
+        pendingLabel="Deleting…"
+        [pending]="flow.inFlight()"
+        [error]="flow.failure()"
+        (confirmed)="onDeleteConfirmed()"
+        (cancelled)="onDeleteCancelled()"
+      >
+        This can't be undone.
+      </lib-confirm-dialog>
     </section>
   `,
 })
@@ -97,12 +125,39 @@ export class ArticleComments implements OnInit {
   private readonly transport = inject(ApiTransport);
   private readonly session = inject(SessionService);
 
-  /** The Conversation the API listed, in the order it arrived. */
+  /** The conversation the API listed, in the order it arrived. */
   private readonly comments = signal<ArticleComment[]>([]);
   /** The conversation the section could not load: an honest empty state. */
   private readonly loadFailed = signal(false);
-  /** The words of a refused retraction, or null while none is owed. */
-  private readonly retractFailure = signal<string | null>(null);
+
+  /**
+   * The section's one Confirm dialog (ticket 04): the writer's Delete
+   * interrupts the page with it instead of retracting at once. Two-way
+   * bound: the dialog's own dismissals write it back, and the section
+   * closes it once a confirmed DELETE has actually succeeded.
+   */
+  protected readonly deleteDialogOpen = model(false);
+
+  /** The Comment the writer asked to delete, held while the dialog holds
+   * the decision — and the DELETE, once confirmed, names it by this same
+   * id. Null while no deletion awaits the writer's choice. */
+  private readonly commentAwaitingDelete = signal<ArticleComment | null>(null);
+
+  /** The retraction's scaffolding (ticket 04): the in-flight and failure
+   * states the dialog's pending and error mirror, the pressed control
+   * remembered for the focus return, and the refusal's one voice — the
+   * same scaffolding the article screen's retraction rides. The success
+   * path stays this section's own: the Comment leaves the conversation,
+   * the dialog closes, and focus lands on the heading. */
+  private readonly flow = createDeleteFlow({
+    subject: 'Comment',
+    landingOnSuccess: () => this.commentsHeading()?.nativeElement ?? null,
+  });
+
+  /** The Comments heading: a successful retraction takes the pressed
+   * control away with the Comment, so the conversation's head is where
+   * focus lands next. */
+  private readonly commentsHeading = viewChild<ElementRef<HTMLHeadingElement>>('commentsHeading');
 
   /** The composer's model: what the writer types. */
   private readonly model = signal<{ body: string }>({ body: '' });
@@ -185,20 +240,47 @@ export class ArticleComments implements OnInit {
     });
   }
 
-  /**
-   * A retraction: the DELETE on the Comment's own endpoint, naming it by
-   * the id the API gave it. The retracted Comment leaves the conversation;
-   * a refused retraction leaves it untouched, and the API's own words
-   * speak.
-   */
-  protected async retract(comment: ArticleComment): Promise<void> {
-    this.retractFailure.set(null);
-    try {
-      await this.transport.deleteComment(this.slug(), comment.id);
-      this.comments.update((existing) => existing.filter((kept) => kept.id !== comment.id));
-    } catch (error) {
-      this.retractFailure.set(this.messageFrom(error));
+  /** The writer pressed a Delete control: the dialog asks before anything
+   * travels. The flow's opening move remembers the pressed control — a
+   * cancellation returns focus to it — and clears any refusal the last
+   * attempt spoke. */
+  protected askToDelete(comment: ArticleComment, event: Event): void {
+    this.flow.ask(event);
+    this.commentAwaitingDelete.set(comment);
+    this.deleteDialogOpen.set(true);
+  }
+
+  /** The writer said yes. The Comment the writer asked to delete names
+   * the DELETE — the payload, not the travel's guard: the flow's gate
+   * alone refuses a second press while one travels. The travel itself
+   * is the flow's: a refusal speaks inside the dialog, where Confirm
+   * accepts the retry, and the success rides the story below — the
+   * Comment leaves the rendered conversation, the dialog closes, and
+   * focus lands on the heading, the pressed control having gone away
+   * with it. */
+  protected async onDeleteConfirmed(): Promise<void> {
+    const comment = this.commentAwaitingDelete();
+    if (comment === null) {
+      return;
     }
+    await this.flow.travel(
+      () => this.transport.deleteComment(this.slug(), comment.id),
+      () => {
+        // The retraction succeeded: the Comment leaves the rendered
+        // conversation, and the dialog closes — the owed landing then
+        // lands focus on the heading.
+        this.comments.update((existing) => existing.filter((kept) => kept.id !== comment.id));
+        this.deleteDialogOpen.set(false);
+      },
+    );
+  }
+
+  /** The writer backed out. Nothing traveled; the dialog's own dismissal
+   * closed it, and the owed landing returns focus to the Delete control
+   * they pressed. */
+  protected onDeleteCancelled(): void {
+    this.commentAwaitingDelete.set(null);
+    this.flow.cancel();
   }
 
   /**
@@ -216,14 +298,5 @@ export class ArticleComments implements OnInit {
       }));
     }
     return [{ kind: 'server', message: SERVICE_UNREACHABLE_MESSAGE }];
-  }
-
-  /** The sentence a refused retraction speaks: the API's own when it gave
-   * one, an honest fallback when it did not. */
-  private messageFrom(error: unknown): string {
-    if (error instanceof ApiTransportError && error.failures.length > 0) {
-      return error.failures[0]?.message ?? 'The Comment could not be deleted.';
-    }
-    return 'The Comment could not be deleted. Try again.';
   }
 }

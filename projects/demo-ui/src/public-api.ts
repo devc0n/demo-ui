@@ -10,3 +10,4 @@ export * from './lib/atoms/link/link';
 export * from './lib/atoms/textarea/textarea';
 export * from './lib/molecules/accordion/accordion';
 export * from './lib/molecules/accordion/accordion-item';
+export * from './lib/molecules/confirm-dialog/confirm-dialog';
