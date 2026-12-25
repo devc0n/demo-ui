@@ -13,6 +13,11 @@
   --radius-md: var(--ref-radius-md);
   --radius-lg: var(--ref-radius-lg);
   --radius-xl: var(--ref-radius-xl);
+  /* Purpose-named radii (ADR 0003): a Brand reshapes actions, fields and
+   * surfaces independently without touching the Component tier. */
+  --radius-action: var(--ref-radius-md);
+  --radius-field: var(--ref-radius-md);
+  --radius-surface: var(--ref-radius-xl);
 
   --space-1: var(--ref-space-1);
   --space-2: var(--ref-space-2);
@@ -26,6 +31,11 @@
   --font-size-sm: var(--ref-font-size-sm);
   --font-size-base: var(--ref-font-size-base);
   --font-size-lg: var(--ref-font-size-lg);
+
+  --font-family-sans: var(--ref-font-family-system);
+  --font-weight-regular: var(--ref-font-weight-400);
+  --font-weight-medium: var(--ref-font-weight-500);
+  --font-weight-bold: var(--ref-font-weight-700);
 
   --width-sm: var(--ref-width-sm);
   --width-md: var(--ref-width-md);

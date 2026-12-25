@@ -38,7 +38,7 @@
 
 .comment-author {
   margin: 0;
-  font-weight: bold;
+  font-weight: var(--font-weight-bold);
 }
 
 .comment-date {

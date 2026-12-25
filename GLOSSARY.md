@@ -26,8 +26,12 @@ _Avoid_: override tier, utility tier
 A visual mode with its own complete, resolved value set for every **Semantic tier** name. This library ships light and dark.
 _Avoid_: skin, mode
 
+**Brand**:
+A visual identity: one complete set of **Reference tier** and **Semantic tier** values. Independent of **Theme** — every Brand supplies its own light and dark **Theme**. Swapping Brands changes no **Component** and no **Component tier** token.
+_Avoid_: theme, skin, white-label
+
 **Styles entry**:
-The single stylesheet the library ships that imports all three **Design token** tiers in order, giving a consumer the full system in one import.
+The single stylesheet the library ships that imports all three **Design token** tiers in order and sets the root typeface from the **Semantic tier**, giving a consumer the full system in one import.
 _Avoid_: theme file, main.css
 
 ### Atomic design

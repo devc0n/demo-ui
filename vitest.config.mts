@@ -35,5 +35,7 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['projects/**/*.spec.ts'],
     setupFiles: ['projects/demo-ui/src/test-setup.ts'],
+    // Vitest stubs CSS to empty by default; the token-system spec reads stylesheets as `?raw` text.
+    css: { include: /\.css\?raw$/ },
   },
 });
