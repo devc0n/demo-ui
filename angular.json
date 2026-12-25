@@ -2,7 +2,8 @@
   "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
   "version": 1,
   "cli": {
-    "packageManager": "npm"
+    "packageManager": "npm",
+    "analytics": "b9b28628-dd1e-45ee-bac7-832e2f22f1b8"
   },
   "newProjectRoot": "projects",
   "projects": {
@@ -18,7 +19,7 @@
             "tsConfig": "projects/demo-ui/tsconfig.lib.json",
             "assets": [
               {
-                "glob": "**/*.css",
+                "glob": "**/*.{css,woff2,txt}",
                 "input": "projects/demo-ui/src/styles",
                 "output": "/src/styles"
               }

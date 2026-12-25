@@ -2,49 +2,68 @@
  * Reference tier — raw, meaning-free Design tokens.
  *
  * Values here carry no meaning (glossary: Reference tier); only the Semantic
- * tier consumes them. Palette shades are the shadcn/ui default-theme palette
- * (oklch); the shade number is the lightness × 1000, so the scale reads
- * top-to-bottom from white to black without implying any usage.
+ * tier consumes them. Brand: IKEA-inspired — public colour values only, and
+ * Noto Sans standing in for IKEA's proprietary typeface. White keeps its
+ * shadcn oklch value; Brand colours are hex, named by hue and
+ * the hex they carry, so no name implies a usage.
  */
 
+/* Self-hosted so the Brand renders offline; SIL OFL 1.1 (fonts/OFL.txt).
+ * @font-face descriptors cannot take var(), so they are literal here. */
+@font-face {
+  font-family: 'Noto Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/noto-sans-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Noto Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/noto-sans-latin-700-normal.woff2') format('woff2');
+}
+
 :root {
-  /* Neutral palette shades. */
-  --ref-shade-0: oklch(0 0 0);
-  --ref-shade-145: oklch(0.145 0 0);
-  --ref-shade-205: oklch(0.205 0 0);
-  --ref-shade-269: oklch(0.269 0 0);
-  --ref-shade-371: oklch(0.371 0 0);
-  --ref-shade-520: oklch(0.52 0 0);
-  --ref-shade-556: oklch(0.556 0 0);
-  --ref-shade-708: oklch(0.708 0 0);
-  --ref-shade-922: oklch(0.922 0 0);
-  --ref-shade-960: oklch(0.96 0 0);
-  --ref-shade-970: oklch(0.97 0 0);
-  --ref-shade-985: oklch(0.985 0 0);
+  /* White. */
   --ref-shade-1000: oklch(1 0 0);
 
-  /* Translucent neutrals: alpha stops of shade-1000. */
-  --ref-shade-1000-10: oklch(1 0 0 / 10%);
-  --ref-shade-1000-15: oklch(1 0 0 / 15%);
+  /* Warm-grey neutrals. */
+  --ref-warm-111111: #111111;
+  --ref-warm-1e1d1b: #1e1d1b;
+  --ref-warm-2b2926: #2b2926;
+  --ref-warm-3a3835: #3a3835;
+  --ref-warm-5c5853: #5c5853;
+  --ref-warm-77736c: #77736c;
+  --ref-warm-aca79f: #aca79f;
+  --ref-warm-dfdbd3: #dfdbd3;
+  --ref-warm-f5f3ef: #f5f3ef;
 
-  /* Red palette shade (hue ≈ 27°). Dark enough to host near-white text at
-   * WCAG AA in both Themes, so the destructive role is Theme-independent. */
-  --ref-red-577: oklch(0.577 0.245 27.325);
+  /* Blues, yellow and reds. */
+  --ref-blue-0058a3: #0058a3;
+  --ref-blue-2f7cc9: #2f7cc9;
+  --ref-blue-5fa8f0: #5fa8f0;
+  --ref-yellow-ffdb00: #ffdb00;
+  --ref-red-cc0008: #cc0008;
+  --ref-red-ff6b6b: #ff6b6b;
 
-  /* Spacing scale. */
-  --ref-space-1: 0.25rem;
-  --ref-space-2: 0.5rem;
-  --ref-space-3: 0.75rem;
-  --ref-space-4: 1rem;
-  --ref-space-5: 1.25rem;
-  --ref-space-6: 1.5rem;
-  --ref-space-8: 2rem;
+  /* Spacing scale: 1.25× the 4px grid, so controls land at 40–50px tall. */
+  --ref-space-1: 0.3125rem;
+  --ref-space-2: 0.625rem;
+  --ref-space-3: 0.9375rem;
+  --ref-space-4: 1.25rem;
+  --ref-space-5: 1.5625rem;
+  --ref-space-6: 1.875rem;
+  --ref-space-8: 2.5rem;
 
   /* Radii. */
   --ref-radius-sm: 0.375rem;
   --ref-radius-md: 0.5rem;
   --ref-radius-lg: 0.625rem;
   --ref-radius-xl: 0.875rem;
+  --ref-radius-full: 9999px;
 
   /* Font sizes. */
   --ref-font-size-xs: 0.75rem;
@@ -52,12 +71,11 @@
   --ref-font-size-base: 1rem;
   --ref-font-size-lg: 1.125rem;
 
-  /* Typography: shadcn's system font stack and weights. */
-  --ref-font-family-system:
-    ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-    'Noto Color Emoji';
+  /* Typography: Noto Sans, then the system stack while it loads. */
+  --ref-font-family-noto:
+    'Noto Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    'Segoe UI Symbol', 'Noto Color Emoji';
   --ref-font-weight-400: 400;
-  --ref-font-weight-500: 500;
   --ref-font-weight-700: 700;
 
   /* Widths. */

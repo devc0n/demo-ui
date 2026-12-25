@@ -8,6 +8,8 @@
  */
 
 :root {
+  color-scheme: light;
+
   /* Theme-independent roles. */
   --radius-sm: var(--ref-radius-sm);
   --radius-md: var(--ref-radius-md);
@@ -15,9 +17,9 @@
   --radius-xl: var(--ref-radius-xl);
   /* Purpose-named radii (ADR 0003): a Brand reshapes actions, fields and
    * surfaces independently without touching the Component tier. */
-  --radius-action: var(--ref-radius-md);
-  --radius-field: var(--ref-radius-md);
-  --radius-surface: var(--ref-radius-xl);
+  --radius-action: var(--ref-radius-full);
+  --radius-field: var(--ref-radius-sm);
+  --radius-surface: var(--ref-radius-lg);
 
   --space-1: var(--ref-space-1);
   --space-2: var(--ref-space-2);
@@ -32,9 +34,10 @@
   --font-size-base: var(--ref-font-size-base);
   --font-size-lg: var(--ref-font-size-lg);
 
-  --font-family-sans: var(--ref-font-family-system);
+  --font-family-sans: var(--ref-font-family-noto);
   --font-weight-regular: var(--ref-font-weight-400);
-  --font-weight-medium: var(--ref-font-weight-500);
+  /* Only 400 and 700 faces ship; 500 would silently render as 400. */
+  --font-weight-medium: var(--ref-font-weight-700);
   --font-weight-bold: var(--ref-font-weight-700);
 
   --width-sm: var(--ref-width-sm);
@@ -52,52 +55,56 @@
 
   /* Light Theme color roles (the default). */
   --background: var(--ref-shade-1000);
-  --foreground: var(--ref-shade-0);
+  --foreground: var(--ref-warm-111111);
   --card: var(--ref-shade-1000);
-  --card-foreground: var(--ref-shade-0);
+  --card-foreground: var(--ref-warm-111111);
   --popover: var(--ref-shade-1000);
-  --popover-foreground: var(--ref-shade-0);
-  --primary: var(--ref-shade-0);
-  --primary-foreground: var(--ref-shade-985);
-  --secondary: var(--ref-shade-970);
-  --secondary-foreground: var(--ref-shade-205);
-  --muted: var(--ref-shade-970);
-  --muted-foreground: var(--ref-shade-520);
-  --accent: var(--ref-shade-970);
-  --accent-foreground: var(--ref-shade-205);
-  --destructive: var(--ref-red-577);
-  --destructive-foreground: var(--ref-shade-985);
-  --border: var(--ref-shade-922);
-  --input: var(--ref-shade-922);
-  --ring: var(--ref-shade-556);
+  --popover-foreground: var(--ref-warm-111111);
+  --primary: var(--ref-blue-0058a3);
+  --primary-foreground: var(--ref-shade-1000);
+  --secondary: var(--ref-yellow-ffdb00);
+  --secondary-foreground: var(--ref-warm-111111);
+  --muted: var(--ref-warm-f5f3ef);
+  --muted-foreground: var(--ref-warm-5c5853);
+  --accent: var(--ref-yellow-ffdb00);
+  --accent-foreground: var(--ref-warm-111111);
+  --destructive: var(--ref-red-cc0008);
+  --destructive-foreground: var(--ref-shade-1000);
+  --border: var(--ref-warm-dfdbd3);
+  --input: var(--ref-warm-dfdbd3);
+  /* Blue, not yellow: yellow reaches only 1.4:1 on white, under WCAG 1.4.11's 3:1. */
+  --ring: var(--ref-blue-0058a3);
 }
 
 /* Dark Theme: overrides every color role; theme-independent roles are unchanged.
- * destructive stays Theme-independent (shadcn v3 semantics): the red is dark
- * enough for near-white text at WCAG AA in both Themes. */
+ * --destructive is also failure text on the background (RealWorld app), so
+ * dark lightens it to clear 4.5:1 there and carries dark text on it. */
 [data-theme='dark'] {
-  --background: var(--ref-shade-145);
-  --foreground: var(--ref-shade-985);
-  --card: var(--ref-shade-205);
-  --card-foreground: var(--ref-shade-985);
-  --popover: var(--ref-shade-205);
-  --popover-foreground: var(--ref-shade-985);
-  --primary: var(--ref-shade-922);
-  --primary-foreground: var(--ref-shade-205);
-  --secondary: var(--ref-shade-269);
-  --secondary-foreground: var(--ref-shade-985);
-  --muted: var(--ref-shade-269);
-  --muted-foreground: var(--ref-shade-708);
-  --accent: var(--ref-shade-371);
-  --accent-foreground: var(--ref-shade-985);
-  --destructive: var(--ref-red-577);
-  --destructive-foreground: var(--ref-shade-985);
-  --border: var(--ref-shade-1000-10);
-  --input: var(--ref-shade-1000-15);
-  /* Brighter than the light Theme's ring: WCAG 1.4.11 needs the focus
-   * indicator at 3:1 on EVERY surface it can sit on, including the accent
-   * hover surface (shade-371), where shade-556 only reaches 2.2:1 in dark.
-   * shade-708 — already the dark muted-foreground shade — clears every dark
-   * surface with headroom (audited with the contrast script). */
-  --ring: var(--ref-shade-708);
+  /* Native UI (scrollbars, form-control internals) follows the Theme too. */
+  color-scheme: dark;
+
+  --background: var(--ref-warm-111111);
+  --foreground: var(--ref-warm-f5f3ef);
+  --card: var(--ref-warm-1e1d1b);
+  --card-foreground: var(--ref-warm-f5f3ef);
+  --popover: var(--ref-warm-1e1d1b);
+  --popover-foreground: var(--ref-warm-f5f3ef);
+  --primary: var(--ref-blue-5fa8f0);
+  --primary-foreground: var(--ref-warm-111111);
+  --secondary: var(--ref-yellow-ffdb00);
+  --secondary-foreground: var(--ref-warm-111111);
+  --muted: var(--ref-warm-2b2926);
+  --muted-foreground: var(--ref-warm-aca79f);
+  --accent: var(--ref-yellow-ffdb00);
+  --accent-foreground: var(--ref-warm-111111);
+  --destructive: var(--ref-red-ff6b6b);
+  --destructive-foreground: var(--ref-warm-111111);
+  --border: var(--ref-warm-3a3835);
+  /* Field and outline borders are the control's only visible boundary, so
+   * WCAG 1.4.11 needs 3:1: warm-3a3835 reached just 1.6:1; warm-77736c clears
+   * every resting dark surface (4.0:1 background, 3.6:1 card, 3.1:1 muted). */
+  --input: var(--ref-warm-77736c);
+  /* 3:1 on near-black AND on the yellow accent bounds the ring's luminance
+   * to a narrow band; this mid blue is in it (≥ 3.17:1 on every dark surface). */
+  --ring: var(--ref-blue-2f7cc9);
 }
