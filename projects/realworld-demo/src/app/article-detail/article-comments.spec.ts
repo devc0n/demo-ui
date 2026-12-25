@@ -196,13 +196,16 @@ describe('ArticleComments', () => {
     fixture.detectChanges();
   }
 
-  /** Press a rendered Comment's Delete the way its writer does. */
+  /** Press a rendered Comment's Delete the way its writer does: the
+   * click lands on the control's native button and bubbles up through
+   * its host — the path a real browser delivers, not one that skips
+   * the button. */
   async function pressDelete(comment: HTMLElement): Promise<void> {
-    const deleteControl = comment.querySelector<HTMLElement>('.comment-delete');
-    if (deleteControl === null) {
-      throw new Error('The Comment renders no delete control');
+    const button = comment.querySelector<HTMLButtonElement>('.comment-delete button');
+    if (button === null) {
+      throw new Error('The Comment renders no delete button');
     }
-    deleteControl.click();
+    button.click();
     await fixture.whenStable();
     fixture.detectChanges();
   }
@@ -369,6 +372,35 @@ describe('ArticleComments', () => {
         // …and they keep their place on the page: focus returns to the
         // Delete control they pressed, so the keyboard user is never
         // dropped.
+        expect(document.activeElement).toBe(deleteButtonOf(commentOf('jake')));
+      });
+
+      // jsdom does not synthesize Escape — the platform's cancel event is
+      // dispatched directly, the way a browser would deliver it. Every
+      // dismissal door ends at the same cancellation, so this one carries
+      // the focus return too.
+      it('cancels on Escape: no DELETE travels, and focus returns to its Delete control', async () => {
+        await pressDelete(commentOf('jake'));
+        dialog().dispatchEvent(new Event('cancel'));
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(fake.deleted).toHaveLength(0);
+        expect(dialog().open).toBe(false);
+        expect(document.activeElement).toBe(deleteButtonOf(commentOf('jake')));
+      });
+
+      // A backdrop click arrives targeted at the dialog element itself;
+      // a non-zero coordinate reads as outside its degenerate (unlaid-out)
+      // box — the same steering the molecule's own backdrop tests use.
+      it('cancels on a backdrop click: no DELETE travels, and focus returns to its Delete control', async () => {
+        await pressDelete(commentOf('jake'));
+        dialog().dispatchEvent(new MouseEvent('click', { clientX: 10, clientY: 10 }));
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(fake.deleted).toHaveLength(0);
+        expect(dialog().open).toBe(false);
         expect(document.activeElement).toBe(deleteButtonOf(commentOf('jake')));
       });
 

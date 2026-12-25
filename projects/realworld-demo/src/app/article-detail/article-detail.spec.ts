@@ -481,9 +481,21 @@ describe('ArticleDetail', () => {
       return control;
     }
 
-    /** Press the control the way an author does, and let it settle. */
+    /** The delete control's native button — what a real press lands on
+     * and what a cancellation returns focus to. */
+    function deleteButton(): HTMLButtonElement {
+      const button = deleteControl().querySelector('button');
+      if (button === null) {
+        throw new Error('The delete control renders no button');
+      }
+      return button;
+    }
+
+    /** Press the control the way an author does: the click lands on the
+     * control's native button and bubbles up through its host — the path
+     * a real browser delivers — and let it settle. */
     async function pressDelete(): Promise<void> {
-      deleteControl().click();
+      deleteButton().click();
       await fixture.whenStable();
       fixture.detectChanges();
     }
@@ -584,15 +596,21 @@ describe('ArticleDetail', () => {
         // observable.
         document.body.appendChild(host());
 
-        const deleteButton = deleteControl().querySelector('button');
-        if (deleteButton === null) {
-          throw new Error('The delete control renders no button');
-        }
         // The author stands on the Delete control when the dialog opens.
-        deleteButton.focus();
-        expect(document.activeElement).toBe(deleteButton);
+        const pressed = deleteButton();
+        pressed.focus();
+        expect(document.activeElement).toBe(pressed);
 
         await pressDelete();
+
+        // The platform claims the dialog's initial focus — a real browser
+        // moves it to Cancel when showModal() opens the dialog; the jsdom
+        // stand-in does not, so the test moves it the way the platform
+        // would. The cancel focus return is only observable from here: if
+        // the press was not remembered, focus stays on the dialog's Cancel
+        // and never goes home.
+        dialogCancel().focus();
+        expect(document.activeElement).toBe(dialogCancel());
 
         // The author backs out: the explicit way out is Cancel.
         dialogCancel().click();
@@ -608,7 +626,7 @@ describe('ArticleDetail', () => {
         expect(deleteDialog().open).toBe(false);
         // The author keeps their place on the page: focus returned to the
         // Delete control they pressed.
-        expect(document.activeElement).toBe(deleteButton);
+        expect(document.activeElement).toBe(pressed);
 
         host().remove();
       });

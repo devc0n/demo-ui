@@ -1,9 +1,10 @@
-import { afterRenderEffect, Component, computed, inject, model, signal } from '@angular/core';
+import { Component, computed, inject, model, signal } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Button, ConfirmDialog, Link } from 'demo-ui';
 import type { components } from '../../../../../contracts/api';
-import { ApiTransport, ApiTransportError } from '../session/api-transport';
+import { createDeleteFlow } from '../confirm-delete-flow';
+import { ApiTransport } from '../session/api-transport';
 import { SessionService } from '../session/session';
 import { ArticleComments } from './article-comments';
 import { renderArticleBody } from './article-body';
@@ -135,8 +136,8 @@ import { renderArticleBody } from './article-body';
         confirmLabel="Delete"
         confirmVariant="destructive"
         pendingLabel="Deleting…"
-        [pending]="deleteInFlight()"
-        [error]="deleteFailure()"
+        [pending]="flow.inFlight()"
+        [error]="flow.failure()"
         (confirmed)="onDeleteConfirmed()"
         (cancelled)="onDeleteCancelled()"
       >
@@ -183,26 +184,14 @@ export class ArticleDetail {
   /** The page's own Confirm dialog state: the author's retraction asks
    * here before anything travels (ticket 05). */
   protected readonly deleteDialogOpen = model(false);
-  /** The retraction's in-flight state: the DELETE travels while this
-   * holds, and the dialog's pending state mirrors it — Confirm yields
-   * while the request travels, the same yield the Favorite toggle wears. */
-  private readonly deleteInFlight = signal(false);
-  /** The words of a refused retraction, or null while none is owed: the
-   * dialog speaks them in its alert region, where the retry lives (ticket 05). */
-  private readonly deleteFailure = signal<string | null>(null);
 
-  /** The Delete control's button the author pressed: where focus returns
-   * when they cancel — their place on the page, never dropped. */
-  private readonly pressedDeleteButton = signal<HTMLElement | null>(null);
-
-  /**
-   * Whether focus owes a landing once the dialog is gone: a cancellation
-   * names it, and the after-render effect below spends it. After-render
-   * hooks run after the dialog has actually closed (change detection runs
-   * first in the tick), so the landing target is never inert behind the
-   * open dialog.
-   */
-  private readonly focusOwed = signal(false);
+  /** The retraction's scaffolding (ticket 05): the in-flight and failure
+   * states the dialog's pending and error mirror, the pressed control
+   * remembered for the focus return, and the refusal's one voice — the
+   * same scaffolding the conversation's retraction rides. The success
+   * path stays this screen's own: the dialog closes, the author lands
+   * home. */
+  private readonly flow = createDeleteFlow({ subject: 'Article' });
 
   /** The body rendered through the sanitized markdown pipeline. */
   protected readonly bodyHtml = computed(() => renderArticleBody(this.article()?.body ?? ''));
@@ -213,15 +202,6 @@ export class ArticleDetail {
       throw new Error('ArticleDetail was opened without an articles/:slug route param.');
     }
     this.slug = param;
-    // The focus landing, spent once: the dialog is gone by the time this
-    // runs, so the landing target is never inert behind the open dialog.
-    afterRenderEffect(() => {
-      if (!this.focusOwed()) {
-        return;
-      }
-      this.focusOwed.set(false);
-      this.pressedDeleteButton()?.focus();
-    });
     // The two callbacks are the whole loading story: the Article lands in
     // the signal, or the screen says it could not load. Nothing else.
     void this.transport.getArticle(this.slug).then(
@@ -263,17 +243,13 @@ export class ArticleDetail {
   /**
    * The author's ask (ticket 05): pressing Delete interrupts the page with
    * the Confirm dialog instead of retracting at once — a misclick costs a
-   * dialog, not the work. The pressed control itself is remembered — a
-   * cancellation returns focus to it. Nothing travels here: the DELETE
-   * leaves only after the dialog is confirmed. A fresh ask starts clean —
-   * any refusal the last attempt spoke goes with the closed dialog.
+   * dialog, not the work. The flow's opening move remembers the pressed
+   * control — a cancellation returns focus to it — and clears any refusal
+   * the last attempt spoke. Nothing travels here: the DELETE leaves only
+   * after the dialog is confirmed.
    */
   protected askToDelete(event: Event): void {
-    const button = (event.target as HTMLElement).querySelector('button');
-    if (button instanceof HTMLElement) {
-      this.pressedDeleteButton.set(button);
-    }
-    this.deleteFailure.set(null);
+    this.flow.ask(event);
     this.deleteDialogOpen.set(true);
   }
 
@@ -285,44 +261,32 @@ export class ArticleDetail {
    * keyboard user is never dropped.
    */
   protected onDeleteCancelled(): void {
-    this.deleteFailure.set(null);
-    this.focusOwed.set(true);
+    this.flow.cancel();
   }
 
   /**
    * The confirmed choice (ticket 05): the DELETE travels now — the route's
-   * slug, nothing invented. The dialog's pending state mirrors the request
-   * while it travels; on the API's acceptance the dialog closes and the
-   * author lands home. A refusal speaks inside the dialog — the API's own
-   * words when it gave them, one honest voice when it did not — and the
-   * dialog stays the author's door: Confirm accepts the retry. A press
-   * while one travels is refused, so the retraction travels once.
+   * slug, nothing invented. The flow's gate refuses a press while one
+   * travels, so the retraction travels once; the dialog's pending state
+   * mirrors the request while it does. On the API's acceptance the dialog
+   * closes and the author lands home. A refusal speaks inside the dialog —
+   * the API's own words when it gave them, one honest voice when it did
+   * not — and the dialog stays the author's door: Confirm accepts the
+   * retry.
    */
   protected async onDeleteConfirmed(): Promise<void> {
-    if (this.deleteInFlight()) {
+    if (!this.flow.begin()) {
       return;
     }
-    this.deleteInFlight.set(true);
-    // Every attempt starts clean: the last one's words go with it.
-    this.deleteFailure.set(null);
     try {
       await this.transport.deleteArticle(this.slug);
       this.deleteDialogOpen.set(false);
       await this.router.navigate(['/']);
     } catch (error) {
-      this.deleteFailure.set(this.messageFrom(error));
+      this.flow.speakRefusal(error);
     } finally {
-      this.deleteInFlight.set(false);
+      this.flow.end();
     }
-  }
-
-  /** The sentence a refused retraction speaks: the API's own when it gave
-   * one, an honest fallback when it did not. */
-  private messageFrom(error: unknown): string {
-    if (error instanceof ApiTransportError && error.failures.length > 0) {
-      return error.failures[0]?.message ?? 'The Article could not be deleted.';
-    }
-    return 'The Article could not be deleted. Try again.';
   }
 
   /** Open the author Profile at their profile route — a Profile, never a
