@@ -250,36 +250,29 @@ export class ArticleComments implements OnInit {
     this.deleteDialogOpen.set(true);
   }
 
-  /** The writer said yes. The DELETE travels naming the Comment's id;
-   * the flow's gate refuses a press while one travels, so the retraction
-   * travels once, and the dialog holds pending while it does. Only a
-   * success closes the dialog and retracts the Comment. */
+  /** The writer said yes. The Comment the writer asked to delete names
+   * the DELETE — the payload, not the travel's guard: the flow's gate
+   * alone refuses a second press while one travels. The travel itself
+   * is the flow's: a refusal speaks inside the dialog, where Confirm
+   * accepts the retry, and the success rides the story below — the
+   * Comment leaves the rendered conversation, the dialog closes, and
+   * focus lands on the heading, the pressed control having gone away
+   * with it. */
   protected async onDeleteConfirmed(): Promise<void> {
-    // The Comment the writer asked to delete names the DELETE — the
-    // payload, not the travel's guard: the flow's gate alone refuses a
-    // second press while one travels.
     const comment = this.commentAwaitingDelete();
     if (comment === null) {
       return;
     }
-    if (!this.flow.begin()) {
-      return;
-    }
-    try {
-      await this.transport.deleteComment(this.slug(), comment.id);
-      // The retraction succeeded: the Comment leaves the rendered
-      // conversation, the dialog closes, and focus lands on the heading —
-      // the pressed control went away with it.
-      this.comments.update((existing) => existing.filter((kept) => kept.id !== comment.id));
-      this.deleteDialogOpen.set(false);
-      this.flow.succeed();
-    } catch (error) {
-      // The API refused: its own words speak inside the dialog — where
-      // the choice was made — and Confirm accepts the retry.
-      this.flow.speakRefusal(error);
-    } finally {
-      this.flow.end();
-    }
+    await this.flow.travel(
+      () => this.transport.deleteComment(this.slug(), comment.id),
+      () => {
+        // The retraction succeeded: the Comment leaves the rendered
+        // conversation, and the dialog closes — the owed landing then
+        // lands focus on the heading.
+        this.comments.update((existing) => existing.filter((kept) => kept.id !== comment.id));
+        this.deleteDialogOpen.set(false);
+      },
+    );
   }
 
   /** The writer backed out. Nothing traveled; the dialog's own dismissal

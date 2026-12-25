@@ -6,9 +6,13 @@ import { ApiTransportError } from './session/api-transport';
  * screens that retract (tickets 04 and 05): the press's button
  * remembered for the focus return, the owed landing the after-render
  * effect spends once the dialog is gone, the in-flight and failure
- * states the dialog's pending and error mirror, and the refusal's one
- * sentence. What a confirmed DELETE does on success stays the
- * consumer's own story — only the scaffolding is shared.
+ * states the dialog's pending and error mirror, the refusal's one
+ * sentence — and the travel itself: `travel` owns the gate, the send,
+ * the refusal and the travel's end, so each screen contributes only
+ * its payload — the DELETE naming what the writer retracted — and its
+ * success story: what the retraction leaves behind. Only the
+ * scaffolding is shared; what a confirmed DELETE does on success
+ * stays the consumer's own story.
  *
  * A plain factory, not a service: each screen builds its own flow in
  * its own injection context, and no state crosses screens.
@@ -58,6 +62,17 @@ export function createDeleteFlow(options: {
     landing?.focus();
   });
 
+  /** A refused retraction speaks inside the dialog — where the choice
+   * was made: the API's own words when it gave them, one honest
+   * sentence when it did not. */
+  function speakRefusal(error: unknown): void {
+    if (error instanceof ApiTransportError && error.failures.length > 0) {
+      failure.set(error.failures[0]?.message ?? `The ${subject} could not be deleted.`);
+    } else {
+      failure.set(`The ${subject} could not be deleted. Try again.`);
+    }
+  }
+
   return {
     /** The dialog's in-flight state, for the template's pending mirror. */
     inFlight,
@@ -90,42 +105,33 @@ export function createDeleteFlow(options: {
       owedLanding.set('cancel');
     },
 
-    /** The confirmed choice's gate and opening: a press while a DELETE
-     * travels is refused — the retraction travels once — else the
-     * travel begins: any owed refusal goes and the in-flight state
-     * rises. False when the press was refused; the caller travels
-     * nothing. */
-    begin(): boolean {
+    /** The confirmed travel itself, one choreography both screens
+     * ride: the gate refuses a press while a DELETE travels — the
+     * retraction travels once — any owed refusal goes, and the send
+     * travels while the dialog holds pending. A refusal speaks inside
+     * the dialog, where Confirm accepts the retry; the travel ends
+     * accepted or refused either way. On success the screen's own
+     * story rides — `onSuccess`: the retraction leaves the rendered
+     * screen and the dialog closes — and the owed landing is named
+     * once the story is told. */
+    async travel(
+      send: () => Promise<unknown>,
+      onSuccess: () => void | Promise<void>,
+    ): Promise<void> {
       if (inFlight()) {
-        return false;
+        return;
       }
       failure.set(null);
       inFlight.set(true);
-      return true;
-    },
-
-    /** The retraction succeeded: the pressed control went away with
-     * what it deleted, so the owed landing names the consumer's own
-     * success target. */
-    succeed(): void {
-      owedLanding.set('success');
-    },
-
-    /** A refused retraction speaks inside the dialog — where the choice
-     * was made: the API's own words when it gave them, one honest
-     * sentence when it did not. */
-    speakRefusal(error: unknown): void {
-      if (error instanceof ApiTransportError && error.failures.length > 0) {
-        failure.set(error.failures[0]?.message ?? `The ${subject} could not be deleted.`);
-      } else {
-        failure.set(`The ${subject} could not be deleted. Try again.`);
+      try {
+        await send();
+        await onSuccess();
+        owedLanding.set('success');
+      } catch (error) {
+        speakRefusal(error);
+      } finally {
+        inFlight.set(false);
       }
-    },
-
-    /** The travel ends, accepted or refused: the in-flight state falls
-     * and the dialog can be dismissed again. */
-    end(): void {
-      inFlight.set(false);
     },
   };
 }

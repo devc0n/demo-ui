@@ -77,22 +77,15 @@
   outline-offset: 2px;
 }
 
-/* Disabled — Button's state only; Link has no disabled concept.
- * De-emphasised onto the muted pair (audited at WCAG AA in both Themes)
- * and non-interactive via the rendered disabled attribute. Declared last
- * so it overrides every variant surface on tie. */
-.lib-button:disabled {
-  background-color: var(--muted);
-  color: var(--muted-foreground);
-  border-color: transparent;
-}
-
-/* Busy — Button's state only; Link has no busy concept. A busy Button
- * refuses activation but stays a keyboard focus stop (no disabled
- * attribute), so it de-emphasises onto the same muted pair as disabled —
- * "nothing to do here until the request finishes" — keyed to the exposed
- * aria-busy contract rather than an internal class. Same tokens, so the
- * same AA contrast audit covers both states in both Themes. */
+/* Disabled and busy — Button's states only; Link has no concept of
+ * either. Both de-emphasise onto the same muted pair (audited at WCAG AA
+ * in both Themes), written once so the two states cannot drift apart:
+ * disabled is non-interactive via the rendered disabled attribute, while
+ * a busy Button refuses activation but stays a keyboard focus stop (no
+ * disabled attribute) — "nothing to do here until the request finishes" —
+ * keyed to the exposed aria-busy contract rather than an internal class.
+ * Declared last so it overrides every variant surface on tie. */
+.lib-button:disabled,
 .lib-button[aria-busy='true'] {
   background-color: var(--muted);
   color: var(--muted-foreground);
