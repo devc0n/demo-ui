@@ -158,9 +158,12 @@ export class ConfirmDialog {
         // one that takes the most deliberate action (WAI-ARIA APG). The
         // platform's own open-focus behaviour cannot be relied on to pick
         // it, so the component claims focus explicitly. The Cancel
-        // control is found by its accessible name — the label it
-        // renders — not by the Button's classes or inner markup, so the
-        // molecule keeps no coupling to how the Atom renders. Equal
+        // control is found by the text it renders — the label the
+        // consumer sees — not by the Button's classes or inner markup,
+        // so the molecule keeps no coupling to how the Atom renders.
+        // Rendered text stands in for the accessible name only while
+        // the two agree: a Button whose name diverges from its text
+        // (an aria-label, an icon) would miss this lookup. Equal
         // labels resolve to the Cancel button: it comes first in the
         // dialog's own template.
         //
